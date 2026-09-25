@@ -140,6 +140,70 @@ func ResolvePageSize(cmd *cobra.Command, defaultPageSize int) (int, error) {
 	return defaultPageSize, nil
 }
 
+// AddListFlags registers the --limit/--offset/--page-size flags shared by
+// every auto-paginating "list" command in this CLI: -1 means unlimited, an
+// explicit --limit sets the hard cap, otherwise an implicit 10x-page-size
+// cap applies.
+func AddListFlags(cmd *cobra.Command) {
+	cmd.Flags().IntP("limit", "l", 0, "Sets the maximum number of returned items. -1 means unlimited. Results above the server's per-request limit are fetched automatically in multiple requests. If omitted, defaults to 10000.")
+	cmd.Flags().IntP("offset", "o", 0, "Skips the specified number of items from the first item of a zero-based array")
+	AddPageSizeFlag(cmd, DefaultPageSize)
+}
+
+// FetchAll resolves --limit/--offset/--page-size from cmd (registered via
+// AddListFlags) and drives Fetch to assemble the full result set from
+// fetchPage, auto-paginating above the server's per-request limit.
+// fetchPage retrieves one page at the given absolute offset/limit — a thin
+// adapter over whatever list endpoint the caller is paginating. truncated
+// is true only when the implicit default cap (not an explicit --limit)
+// cut the results short. pageSize is returned so callers can build a
+// truncation-warning message (see WarnIfTruncated) without resolving it a
+// second time.
+func FetchAll[T any](cmd *cobra.Command, ctx context.Context, fetchPage PageFetcher[T]) ([]T, bool, int, error) {
+	limit, err := cmd.Flags().GetInt("limit")
+	if err != nil {
+		return nil, false, 0, err
+	}
+	if limit < -1 {
+		return nil, false, 0, fmt.Errorf("Flag --limit must be -1 (unlimited), 0, or a positive integer")
+	}
+
+	baseOffset, err := cmd.Flags().GetInt("offset")
+	if err != nil {
+		return nil, false, 0, err
+	}
+
+	pageSize, err := ResolvePageSize(cmd, DefaultPageSize)
+	if err != nil {
+		return nil, false, 0, err
+	}
+
+	maxResults := 10 * pageSize
+	explicitLimit := cmd.Flags().Changed("limit")
+	if explicitLimit {
+		maxResults = limit
+	}
+
+	wrappedFetch := func(offset, pageLimit int) ([]T, error) {
+		return fetchPage(baseOffset+offset, pageLimit)
+	}
+
+	items, truncated, err := Fetch(ctx, wrappedFetch, Options{MaxResults: maxResults, PageSize: pageSize}, nil)
+	if err != nil {
+		return nil, false, 0, err
+	}
+
+	return items, truncated && !explicitLimit, pageSize, nil
+}
+
+// WarnIfTruncated prints a truncation warning to cmd's stderr when
+// truncated is true, naming the implicit cap FetchAll applied.
+func WarnIfTruncated(cmd *cobra.Command, truncated bool, pageSize int) {
+	if truncated {
+		fmt.Fprintf(cmd.ErrOrStderr(), "Result may be truncated at %d items. Pass --limit -1 for unlimited results — this can take significantly longer.\n", 10*pageSize)
+	}
+}
+
 type page[T any] struct {
 	items []T
 }

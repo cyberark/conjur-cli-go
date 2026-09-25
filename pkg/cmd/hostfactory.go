@@ -55,9 +55,7 @@ func newHostsCreateCmd(clientFactory createHostClientFactoryFunc) *cobra.Command
 Example:
 - conjur hostfactory hosts create --id TestHost --token 1bfpyr3y41kb039ykpyf2hm87ez2dv9hdc3r5sh1n2h9z7j22mga2da
 `,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "token", "id")
-		},
+		PreRunE: requireFlagsAfterPrompt("token", "id"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			token, err := cmd.Flags().GetString("token")
 			if err != nil {
@@ -76,14 +74,12 @@ Example:
 				return err
 			}
 
-			return output.PlainJSONOrUnix(cmd, hostCreateResponse)
+			return output.DescribeOrJSON(cmd, hostCreateResponse)
 		},
 	}
 
 	hostsCreateCmd.Flags().StringP("token", "t", "", "(Required) Token")
-	hostsCreateCmd.MarkFlagRequired("token")
 	hostsCreateCmd.Flags().StringP("id", "i", "", "(Required) ID")
-	hostsCreateCmd.MarkFlagRequired("id")
 
 	return hostsCreateCmd
 }
@@ -111,7 +107,7 @@ Examples:
 - conjur hostfactory tokens create --duration 5m -i factory
 - conjur hostfactory tokens create -i dev:host_factory:factory
 `,
-		SilenceUsage: true,
+
 		RunE: func(cmd *cobra.Command, args []string) error {
 
 			duration, err := cmd.Flags().GetString("duration")
@@ -188,7 +184,7 @@ Examples:
 				return err
 			}
 
-			return output.PlainJSONOrUnix(cmd, tokenCreateResponse)
+			return output.PlainListOrJSON(cmd, tokenCreateResponse)
 		},
 	}
 
@@ -232,10 +228,7 @@ func newTokensRevokeCmd(clientFactory revokeTokenClientFactoryFunc) *cobra.Comma
 Example:
 - conjur hostfactory tokens revoke --token 1bfpyr3y41kb039ykpyf2hm87ez2dv9hdc3r5sh1n2h9z7j22mga2da
 `,
-
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "token")
-		},
+		PreRunE: requireFlagsAfterPrompt("token"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			token, err := cmd.Flags().GetString("token")
 			if err != nil {
@@ -260,7 +253,6 @@ Example:
 	}
 
 	tokensRevokeCmd.Flags().StringP("token", "t", "", "(Required) The token to revoke")
-	tokensRevokeCmd.MarkFlagRequired("token")
 
 	return tokensRevokeCmd
 }

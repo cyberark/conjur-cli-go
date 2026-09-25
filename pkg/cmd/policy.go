@@ -68,13 +68,7 @@ func loadPolicyCommandRunner(
 
 		cmd.PrintErrf("%s policy '%s'\n", cmdMessage(dryrun), branch)
 
-		return output.PlainOrUnix(cmd, parsed, func() error {
-			if prettyData, err := utils.PrettyPrintJSON(data); err == nil {
-				data = prettyData
-			}
-			cmd.Println(string(data))
-			return nil
-		})
+		return output.DescribeOrOrderedJSON(cmd, parsed, data)
 	}
 }
 
@@ -261,7 +255,6 @@ func newPolicyCommand(clientFactory policyClientFactoryFunc) *cobra.Command {
 	}
 
 	policyCmd.PersistentFlags().StringP("branch", "b", "", "(Required) The parent policy branch")
-	policyCmd.MarkPersistentFlagRequired("branch")
 
 	config := clients.LoadConfigOrDefault()
 
@@ -284,18 +277,14 @@ func newPolicyLoadCommand(clientFactory policyClientFactoryFunc, config conjurap
 
 Examples:
 - conjur policy load -b staging -f /policy/staging.yml`,
-		SilenceUsage: true,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "branch", "file")
-		},
-		RunE: loadPolicyCommandRunner(clientFactory, conjurapi.PolicyModePost),
+
+		PreRunE: requireFlagsAfterPrompt("branch", "file"),
+		RunE:    loadPolicyCommandRunner(clientFactory, conjurapi.PolicyModePost),
 	}
 	cmd.PersistentFlags().StringP("file", "f", "", "(Required) The policy file to load")
 	if !config.IsSaaS() {
 		cmd.PersistentFlags().BoolP("dry-run", "", false, "Dry run mode (input policy will be validated without applying the changes)")
 	}
-
-	cmd.MarkPersistentFlagRequired("file")
 
 	return cmd
 }
@@ -308,11 +297,9 @@ func newPolicyFetchCommand(clientFactory policyClientFactoryFunc) *cobra.Command
 
 Examples:
 - conjur policy fetch -b staging --output json`,
-		SilenceUsage: true,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "branch")
-		},
-		RunE: fetchPolicyCommandRunner(clientFactory),
+
+		PreRunE: requireFlagsAfterPrompt("branch"),
+		RunE:    fetchPolicyCommandRunner(clientFactory),
 	}
 
 	cmd.PersistentFlags().UintP("depth", "D", 64, "The max depth of fetched policy")
@@ -330,19 +317,15 @@ func newPolicyUpdateCommand(clientFactory policyClientFactoryFunc, config conjur
 
 Examples:
 - conjur policy update -b staging -f /policy/staging.yml`,
-		SilenceUsage: true,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "branch", "file")
-		},
-		RunE: loadPolicyCommandRunner(clientFactory, conjurapi.PolicyModePatch),
+
+		PreRunE: requireFlagsAfterPrompt("branch", "file"),
+		RunE:    loadPolicyCommandRunner(clientFactory, conjurapi.PolicyModePatch),
 	}
 
 	cmd.PersistentFlags().StringP("file", "f", "", "(Required) The policy file to load")
 	if !config.IsSaaS() {
 		cmd.PersistentFlags().BoolP("dry-run", "", false, "Dry run mode (input policy will be validated without applying the changes)")
 	}
-
-	cmd.MarkPersistentFlagRequired("file")
 
 	return cmd
 }
@@ -355,19 +338,15 @@ func newPolicyReplaceCommand(clientFactory policyClientFactoryFunc, config conju
 
 Examples:
 - conjur policy replace -b staging -f /policy/staging.yml`,
-		SilenceUsage: true,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "branch", "file")
-		},
-		RunE: loadPolicyCommandRunner(clientFactory, conjurapi.PolicyModePut),
+
+		PreRunE: requireFlagsAfterPrompt("branch", "file"),
+		RunE:    loadPolicyCommandRunner(clientFactory, conjurapi.PolicyModePut),
 	}
 
 	cmd.PersistentFlags().StringP("file", "f", "", "(Required) The policy file to load")
 	if !config.IsSaaS() {
 		cmd.PersistentFlags().BoolP("dry-run", "", false, "Dry run mode (input policy will be validated without applying the changes)")
 	}
-
-	cmd.MarkPersistentFlagRequired("file")
 
 	return cmd
 

@@ -335,3 +335,74 @@ func TestAddPageSizeFlag_NonPositiveDefaultFallsBackToPackageDefault(t *testing.
 	require.NoError(t, err)
 	assert.Equal(t, DefaultPageSize, size)
 }
+
+func newListFlagsTestCmd() *cobra.Command {
+	cmd := &cobra.Command{Use: "test"}
+	AddListFlags(cmd)
+	return cmd
+}
+
+func TestFetchAll_DefaultCapAndTruncationFlag(t *testing.T) {
+	cmd := newListFlagsTestCmd()
+	// --page-size 2 keeps the implicit 10x cap at 20 items (10 pages)
+	// instead of DefaultPageSize's 1000, so this converges fast while
+	// still exercising multi-page fetching.
+	require.NoError(t, cmd.ParseFlags([]string{"--page-size", "2"}))
+
+	calls := 0
+	fetchPage := func(offset, limit int) ([]string, error) {
+		calls++
+		items := make([]string, limit)
+		for i := range items {
+			items[i] = fmt.Sprintf("item-%d-%d", offset, i)
+		}
+		return items, nil
+	}
+
+	items, truncated, _, err := FetchAll(cmd, context.Background(), fetchPage)
+
+	require.NoError(t, err)
+	assert.True(t, truncated, "implicit default cap should report truncated when the server keeps returning full pages")
+	assert.Greater(t, calls, 1, "should have paginated across multiple pages")
+	assert.NotEmpty(t, items)
+}
+
+func TestFetchAll_ExplicitLimitNotTruncated(t *testing.T) {
+	cmd := newListFlagsTestCmd()
+	require.NoError(t, cmd.ParseFlags([]string{"--limit", "3"}))
+
+	fetchPage := func(offset, limit int) ([]string, error) {
+		items := make([]string, limit)
+		for i := range items {
+			items[i] = fmt.Sprintf("item-%d-%d", offset, i)
+		}
+		return items, nil
+	}
+
+	items, truncated, _, err := FetchAll(cmd, context.Background(), fetchPage)
+
+	require.NoError(t, err)
+	assert.False(t, truncated)
+	assert.Len(t, items, 3)
+}
+
+func TestFetchAll_InvalidLimit(t *testing.T) {
+	cmd := newListFlagsTestCmd()
+	require.NoError(t, cmd.ParseFlags([]string{"--limit", "-2"}))
+
+	_, _, _, err := FetchAll(cmd, context.Background(), func(offset, limit int) ([]string, error) {
+		return nil, nil
+	})
+
+	assert.ErrorContains(t, err, "--limit must be -1")
+}
+
+func TestWarnIfTruncated(t *testing.T) {
+	cmd := &cobra.Command{Use: "test"}
+	stderr := new(bytes.Buffer)
+	cmd.SetErr(stderr)
+
+	WarnIfTruncated(cmd, true, 1000)
+
+	assert.Contains(t, stderr.String(), "may be truncated at 10000 items")
+}

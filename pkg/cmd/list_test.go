@@ -255,6 +255,18 @@ var listCmdTestCases = []struct {
 		},
 	},
 	{
+		name: "list count explicit output plain",
+		args: []string{"list", "-c", "--output", "plain"},
+		resourcesCount: func(t *testing.T, filter *conjurapi.ResourceFilter) (*conjurapi.ResourcesCount, error) {
+			return &conjurapi.ResourcesCount{Count: 213}, nil
+		},
+		assert: func(t *testing.T, stdout, stderr string, err error) {
+			assert.Contains(t, stdout, "Count")
+			assert.Contains(t, stdout, "213")
+			assert.NotContains(t, stdout, `"count"`)
+		},
+	},
+	{
 		name: "list count explicit output json",
 		args: []string{"list", "-c", "--output", "json"},
 		resourcesCount: func(t *testing.T, filter *conjurapi.ResourceFilter) (*conjurapi.ResourcesCount, error) {

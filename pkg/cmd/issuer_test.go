@@ -674,3 +674,41 @@ func TestGetIssuerCmd(t *testing.T) {
 		})
 	}
 }
+
+func TestGetIssuerCmd_ExplicitOutputPlainUsesDescribeReport(t *testing.T) {
+	cmd := newGetIssuerCmd(
+		func(cmd *cobra.Command) (issuerClient, error) {
+			return &mockIssuerClient{
+				issuer: func(issuerID string) (issuer api.Issuer, err error) {
+					return api.Issuer{ID: "my-issuer", Type: "aws"}, nil
+				},
+			}, nil
+		},
+	)
+
+	stdout, _, err := executeCommandForTest(t, cmd, "get", "--id", "my-issuer", "--output", "plain")
+	assert.NoError(t, err)
+	// The generic describe report humanizes json tags into labels
+	// ("ID:"/"Max TTL:", not the raw "id"/"max_ttl" keys) — proof this
+	// went through output.Describe/BuildDescribeDoc, not the legacy
+	// pretty-JSON default.
+	assert.Contains(t, stdout, "ID:")
+	assert.Contains(t, stdout, "Max TTL:")
+	assert.NotContains(t, stdout, "{")
+}
+
+func TestGetIssuerCmd_OmittedOutputKeepsLegacyJSON(t *testing.T) {
+	cmd := newGetIssuerCmd(
+		func(cmd *cobra.Command) (issuerClient, error) {
+			return &mockIssuerClient{
+				issuer: func(issuerID string) (issuer api.Issuer, err error) {
+					return api.Issuer{ID: "my-issuer", Type: "aws"}, nil
+				},
+			}, nil
+		},
+	)
+
+	stdout, _, err := executeCommandForTest(t, cmd, "get", "--id", "my-issuer")
+	assert.NoError(t, err)
+	assert.Contains(t, stdout, "\"id\": \"my-issuer\"")
+}
