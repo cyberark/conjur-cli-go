@@ -32,12 +32,12 @@ t custom-columns=NAME:.path
     --json             Shorthand for --output json
     -k --kind          Filters the resources by the specified `kind`, which must one of these: u
 ser | host | layer | group | policy | variable | webservice | host_factory
-    -l --limit         Sets the maximum number of returned resources. -1 means unlimited. Result
-s above the server's per-request limit are fetched automatically in multiple requests. If omitte
-d, defaults to 10000.
+    -l --limit         Sets the maximum number of returned items. -1 means unlimited. Results ab
+ove the server's per-request limit are fetched automatically in multiple requests. If omitted, d
+efaults to 10000.
     -m --members-of    List members within a role
-    -o --offset        Skips the specified number of resources from the first resource of a zero
--based resource array
+    -o --offset        Skips the specified number of items from the first item of a zero-based a
+rray
     --output           Output format: json, yaml, plain, table, interactive, custom-columns=...,
  go-template=...
     --permitted-roles  Retrieve roles that have privileges on a resource

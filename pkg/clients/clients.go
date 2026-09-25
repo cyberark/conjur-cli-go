@@ -164,6 +164,31 @@ func AuthenticatedConjurClientForCommand(cmd *cobra.Command) (ConjurClient, erro
 	return client, nil
 }
 
+// authenticatedConjurClientForCommandFunc is a test-overridable seam for
+// AuthenticatedConjurClientForCommand, so AuthenticatedConjurV2ClientForCommand
+// can be tested without a real login/network flow.
+var authenticatedConjurClientForCommandFunc = AuthenticatedConjurClientForCommand
+
+// AuthenticatedConjurV2ClientForCommand resolves the same authenticated
+// client AuthenticatedConjurClientForCommand does, then returns its V2()
+// facade for v2-only APIs (e.g. SWA). Every concrete value
+// AuthenticatedConjurClientForCommand can return is a *conjurapi.Client —
+// conjurapi.NewClientFromEnvironment/NewClient construct one, and
+// Login/OidcLogin/CloudLogin only ever thread that same concrete value
+// through the ConjurClient interface — so the type assertion below only
+// fails if that invariant is broken elsewhere.
+func AuthenticatedConjurV2ClientForCommand(cmd *cobra.Command) (*conjurapi.ClientV2, error) {
+	client, err := authenticatedConjurClientForCommandFunc(cmd)
+	if err != nil {
+		return nil, err
+	}
+	concrete, ok := client.(*conjurapi.Client)
+	if !ok {
+		return nil, fmt.Errorf("internal error: expected *conjurapi.Client, got %T", client)
+	}
+	return concrete.V2(), nil
+}
+
 // GetTimeout extracts the timeout from the command flags only if explicitly set
 func GetTimeout(cmd *cobra.Command) (timeout time.Duration, err error) {
 	if cmd.Flags().Changed("timeout") {

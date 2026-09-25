@@ -40,11 +40,14 @@ func newWhoamiCommand(clientFactory whoamiClientFactoryFunc) *cobra.Command {
 				return err
 			}
 
-			// Default (non-TTY, no --output) resolves to FormatPlain, which
+			// Default (no explicit --output) resolves to FormatPlain, which
 			// output.Render deliberately does not handle generically (each
-			// command's plain shape differs). whoami's plain shape is the
-			// same pretty-JSON text it always printed.
-			return output.PlainJSONOrUnix(cmd, userData)
+			// command's plain shape differs); WithLegacyDefault preserves
+			// whoami's pre-existing pretty-JSON default. Explicit --output
+			// plain gets the same generic describe report every other
+			// command's does — userData is a plain map[string]any here,
+			// which BuildDescribeDoc walks the same way it walks a struct.
+			return output.DescribeOrJSON(cmd, userData)
 		},
 	}
 }

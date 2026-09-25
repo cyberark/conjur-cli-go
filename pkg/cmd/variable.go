@@ -34,7 +34,6 @@ func newVariableCmd(
 	// and all subcommands, e.g.:
 	ids := make([]string, 0)
 	variableGetCmd.Flags().StringSliceP("id", "i", ids, "(Required) Provide variable identifiers")
-	variableGetCmd.MarkFlagRequired("id")
 
 	// Variable versions start from 1 and then increase so we don't know
 	// the version of the latest value and can not provide a good default if
@@ -42,7 +41,6 @@ func newVariableCmd(
 	variableGetCmd.Flags().StringP("version", "v", "", "Specify the desired version of a single variable value")
 
 	variableSetCmd.Flags().StringP("id", "i", "", "(Required) Provide variable identifier")
-	variableSetCmd.MarkFlagRequired("id")
 	variableSetCmd.Flags().StringP("value", "v", "", "Set the value of the specified variable")
 	variableSetCmd.Flags().StringP("file", "f", "", "Set the value of the specified variable based on file contents. Use \"-\" to read from stdin")
 	variableSetCmd.Flags().Bool("trim-whitespace", false, "Trim leading and trailing whitespace from the resolved value")
@@ -111,10 +109,8 @@ Examples:
 - conjur variable get -i secret,secret2
 - conjur variable get -i secret -v 1
 		`,
-		SilenceUsage: true,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "id")
-		},
+
+		PreRunE: requireFlagsAfterPrompt("id"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := cmd.Flags().GetStringSlice("id")
 			if err != nil {
@@ -181,10 +177,8 @@ Examples:
 - conjur variable set -i secret -f file.txt
 - echo -n "value" | conjur variable set -i secret -f -
 		`,
-		SilenceUsage: true,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "id")
-		},
+
+		PreRunE: requireFlagsAfterPrompt("id"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := cmd.Flags().GetString("id")
 			if err != nil {

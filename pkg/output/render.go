@@ -24,7 +24,7 @@ func Render(w io.Writer, format Format, data any) error {
 		if format.ParsedTemplate == nil {
 			return fmt.Errorf("go-template format requires a parsed template")
 		}
-		return renderGoTemplate(w, format.ParsedTemplate, data)
+		return renderGoTemplate(w, format.ParsedTemplate, format.RawSpec, data)
 	case FormatPlain:
 		return fmt.Errorf("output.Render does not support FormatPlain; callers must render plain text themselves")
 	default:

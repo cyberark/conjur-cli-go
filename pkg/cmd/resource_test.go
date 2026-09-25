@@ -304,3 +304,38 @@ func TestResourceShowCmd(t *testing.T) {
 		})
 	}
 }
+
+func TestResourceShowCmd_ExplicitOutputPlainUsesDescribeReport(t *testing.T) {
+	cmd := newResourceShowCmd(func(cmd *cobra.Command) (resourceClient, error) {
+		return mockResourceClient{
+			t: t,
+			resource: func(t *testing.T, resourceID string) (map[string]interface{}, error) {
+				return map[string]interface{}{"id": "dev:host:myhost", "owner": "dev:user:admin"}, nil
+			},
+		}, nil
+	})
+
+	stdout, _, err := executeCommandForTest(t, cmd, "show", "dev:host:myhost", "--output", "plain")
+	assert.NoError(t, err)
+	// map[string]interface{} responses now flow through
+	// output.Describe/BuildDescribeDoc's map-walking path (not the legacy
+	// PlainJSON default) — humanized labels, no raw JSON braces.
+	assert.Contains(t, stdout, "ID:")
+	assert.Contains(t, stdout, "Owner:")
+	assert.NotContains(t, stdout, "{")
+}
+
+func TestResourceShowCmd_OmittedOutputKeepsLegacyJSON(t *testing.T) {
+	cmd := newResourceShowCmd(func(cmd *cobra.Command) (resourceClient, error) {
+		return mockResourceClient{
+			t: t,
+			resource: func(t *testing.T, resourceID string) (map[string]interface{}, error) {
+				return map[string]interface{}{"id": "dev:host:myhost", "owner": "dev:user:admin"}, nil
+			},
+		}, nil
+	})
+
+	stdout, _, err := executeCommandForTest(t, cmd, "show", "dev:host:myhost")
+	assert.NoError(t, err)
+	assert.Contains(t, stdout, "\"id\": \"dev:host:myhost\"")
+}

@@ -40,11 +40,12 @@ type formatContextValue struct {
 type explicitContextKey struct{}
 
 // SetExplicit records whether the user actually typed --output, as opposed
-// to it defaulting to plain because the flag was omitted. PlainOrUnix
-// call sites use this to distinguish "no flag" (keep pre-existing legacy
-// plain rendering, e.g. pretty JSON) from "--output plain" explicitly
-// (render via PlainUnix instead). Commands that never call SetExplicit
-// (e.g. most unit tests) get the safe default of false.
+// to it defaulting to plain because the flag was omitted.
+// Describe/WithLegacyDefault uses this to distinguish "no flag" (keep a
+// pre-existing command's legacy plain rendering, e.g. pretty JSON) from
+// "--output plain" explicitly (render the generic describe report
+// instead). Commands that never call SetExplicit (e.g. most unit tests)
+// get the safe default of false.
 func SetExplicit(cmd *cobra.Command, explicit bool) {
 	ctx := cmd.Context()
 	if ctx == nil {
@@ -70,8 +71,9 @@ func IsExplicit(cmd *cobra.Command) bool {
 // empty spec defaults to plain, and any other explicit value is passed
 // straight to ParseFormat. Format.Type is FormatPlain either way; whether
 // the flag was actually passed (as opposed to defaulting) is tracked
-// separately via SetExplicit/IsExplicit, since an omitted --output renders
-// differently from an explicit --output plain (see PlainOrUnix).
+// separately via SetExplicit/IsExplicit, since for some pre-existing
+// commands an omitted --output renders differently from an explicit
+// --output plain (see Describe/WithLegacyDefault).
 func Resolve(raw string) (Format, bool, error) {
 	if raw == "interactive" {
 		return Format{}, true, nil
@@ -171,7 +173,7 @@ func Emit(cmd *cobra.Command, data any) error {
 }
 
 // PlainJSON pretty-prints data as 2-space-indented JSON to cmd's stdout —
-// the plainFallback body shared by every Plain/PlainOrUnix call site whose
+// the plainFallback/WithLegacyDefault body shared by every call site whose
 // pre-existing plain output was already pretty JSON (as opposed to one
 // item per line, or a bare scalar; see PlainBare for the latter).
 //
@@ -210,15 +212,13 @@ func PlainOneLine(cmd *cobra.Command, items []string) error {
 	return nil
 }
 
-// emitPlain is the shared core of Plain and PlainOrUnix: dispatch to Emit
-// unless the resolved format is non-interactive plain, in which case use
-// plainFallback — except when unixOnExplicit is true and --output plain
-// was passed explicitly (as opposed to defaulting to plain because
-// --output was omitted), where it uses PlainUnix instead. Plain and
-// PlainOrUnix exist only to name that one true/false at the call site
-// instead of leaving callers to infer it from which of several
-// similarly-named functions they picked.
-func emitPlain(cmd *cobra.Command, data any, plainFallback func() error, unixOnExplicit bool) error {
+// Plain is Emit, except in the non-interactive plain case (flag omitted
+// or explicit --output plain — see Describe/WithLegacyDefault for
+// commands that need those two to diverge) it calls plainFallback
+// instead, for commands whose rendering is list-shaped (one item per
+// line, or a padded table) rather than a single record BuildDescribeDoc
+// can describe.
+func Plain(cmd *cobra.Command, data any, plainFallback func() error) error {
 	format, isInteractive, err := FromContext(cmd)
 	if err != nil {
 		return err
@@ -226,53 +226,31 @@ func emitPlain(cmd *cobra.Command, data any, plainFallback func() error, unixOnE
 	if isInteractive || format.Type != FormatPlain {
 		return Emit(cmd, data)
 	}
-	if unixOnExplicit && IsExplicit(cmd) {
-		return PlainUnix(cmd, data)
-	}
 	return plainFallback()
 }
 
-// Plain is Emit, except in the default non-interactive plain case — flag
-// omitted or explicit --output plain, treated identically — it calls
-// plainFallback instead, for commands whose plain-mode rendering predates
-// the output package (e.g. printing a raw value or one item per line) and
-// isn't just Emit's generic JSON/YAML/table rendering of data.
-func Plain(cmd *cobra.Command, data any, plainFallback func() error) error {
-	return emitPlain(cmd, data, plainFallback, false)
-}
-
-// PlainOrUnix is Plain, except explicit --output plain renders via
-// PlainUnix instead of plainFallback: omitting --output preserves
-// plainFallback's pre-existing legacy output (e.g. pretty JSON) byte-for-
-// byte, while explicit --output plain produces unix-style textual output
-// (bare values, one-per-line lists, key=value objects) — useful for
-// commands whose pre-migration default plain output isn't already
-// unix-style, so the two need to diverge. (Plain's plainFallback already
-// is unix-style-equivalent at every current call site, so it never needs
-// this split.)
-//
-// One further wrinkle plainFallback exists to dodge: PlainUnix's rule of
-// "print data as JSON.Marshal would" is unsuitable as a *default* body for
-// data that started life as a typed struct's response bytes rather than a
-// literal Go value — e.g. policy load's dry-run response, whose field
-// order (status, created, updated, deleted, errors) callers depend on.
-// json.Marshal always sorts map keys alphabetically once data has been
-// round-tripped through a generic map[string]any, but the original
-// response bytes (marshaled server-side from a typed struct) preserve
-// that order; such callers pass a plainFallback that prints those original
-// bytes instead of re-marshaling data.
-func PlainOrUnix(cmd *cobra.Command, data any, plainFallback func() error) error {
-	return emitPlain(cmd, data, plainFallback, true)
-}
-
-// PlainJSONOrUnix is PlainOrUnix for the common case where the plain
-// fallback is just pretty-printing the same data Emit would otherwise
-// json/yaml/table-render — i.e. PlainOrUnix(cmd, data, func() error {
-// return PlainJSON(cmd, data) }), spelled as one call.
-func PlainJSONOrUnix(cmd *cobra.Command, data any) error {
-	return PlainOrUnix(cmd, data, func() error {
-		return PlainJSON(cmd, data)
-	})
+// PlainListOrJSON is Plain for a list-shaped result: omitted --output
+// keeps pretty JSON (the command's pre-existing default), unchanged so
+// scripts don't break; explicit --output plain switches to PlainList's
+// padded table + nested sub-rows, joining the same "--output plain always
+// means a readable report" convention Describe/WithLegacyDefault gives
+// single-resource commands. Data must be a slice — see PlainList. Every
+// list-shaped command so far wants exactly this pretty-JSON default; a
+// command needing a different legacy fallback would need its own
+// IsExplicit(cmd) check rather than a generalized option here, since
+// there's no second caller yet to shape that option around.
+func PlainListOrJSON(cmd *cobra.Command, data any) error {
+	format, isInteractive, err := FromContext(cmd)
+	if err != nil {
+		return err
+	}
+	if isInteractive || format.Type != FormatPlain {
+		return Emit(cmd, data)
+	}
+	if IsExplicit(cmd) {
+		return PlainList(cmd, data)
+	}
+	return PlainJSON(cmd, data)
 }
 
 // normalizeForInteractive round-trips data through JSON like normalizeRows

@@ -158,3 +158,10 @@ func mockHelpText(cmd *cobra.Command) {
 		mockHelpText(subCmd)
 	}
 }
+
+// withStdin sets cmd's stdin to body for a single command execution — a
+// convenience for tests exercising --file -.
+func withStdin(cmd *cobra.Command, body string) *cobra.Command {
+	cmd.SetIn(strings.NewReader(body))
+	return cmd
+}

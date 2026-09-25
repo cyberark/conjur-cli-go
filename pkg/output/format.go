@@ -52,7 +52,7 @@ func ParseFormat(spec string) (Format, error) {
 		if err != nil {
 			return Format{}, err
 		}
-		return Format{Type: FormatGoTemplate, RawSpec: spec, ParsedTemplate: tmpl}, nil
+		return Format{Type: FormatGoTemplate, RawSpec: rest, ParsedTemplate: tmpl}, nil
 	default:
 		return Format{}, fmt.Errorf("unrecognized output format %q", spec)
 	}

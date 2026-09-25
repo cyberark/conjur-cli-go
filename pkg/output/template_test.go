@@ -32,7 +32,7 @@ func TestRenderGoTemplate(t *testing.T) {
 			t.Fatalf("parse error: %v", err)
 		}
 		var buf bytes.Buffer
-		if err := renderGoTemplate(&buf, tmpl, map[string]any{"name": "foo"}); err != nil {
+		if err := renderGoTemplate(&buf, tmpl, "{{ .name }}", map[string]any{"name": "foo"}); err != nil {
 			t.Fatalf("render error: %v", err)
 		}
 		if buf.String() != "foo\n" {
@@ -59,7 +59,7 @@ func TestRenderGoTemplate(t *testing.T) {
 					t.Fatalf("parse error: %v", err)
 				}
 				var buf bytes.Buffer
-				if err := renderGoTemplate(&buf, tmpl, c.data); err != nil {
+				if err := renderGoTemplate(&buf, tmpl, c.tmpl, c.data); err != nil {
 					t.Fatalf("render error: %v", err)
 				}
 				if buf.String() != c.want {
@@ -75,7 +75,7 @@ func TestRenderGoTemplate(t *testing.T) {
 			t.Fatalf("parse error: %v", err)
 		}
 		var buf bytes.Buffer
-		if err := renderGoTemplate(&buf, tmpl, map[string]any{"name": "foo"}); err != nil {
+		if err := renderGoTemplate(&buf, tmpl, "{{ .name }}", map[string]any{"name": "foo"}); err != nil {
 			t.Fatalf("render error: %v", err)
 		}
 		if !strings.HasSuffix(buf.String(), "\n") {
@@ -89,11 +89,61 @@ func TestRenderGoTemplate(t *testing.T) {
 			t.Fatalf("parse error: %v", err)
 		}
 		var buf bytes.Buffer
-		if err := renderGoTemplate(&buf, tmpl, map[string]any{"name": "foo"}); err != nil {
+		if err := renderGoTemplate(&buf, tmpl, "{{ .name }}\n", map[string]any{"name": "foo"}); err != nil {
 			t.Fatalf("render error: %v", err)
 		}
 		if buf.String() != "foo\n" {
 			t.Fatalf("got %q, want %q", buf.String(), "foo\n")
+		}
+	})
+
+	t.Run("execution error against a list suggests range", func(t *testing.T) {
+		tmpl, err := parseGoTemplate("{{ .name }}")
+		if err != nil {
+			t.Fatalf("parse error: %v", err)
+		}
+		var buf bytes.Buffer
+		err = renderGoTemplate(&buf, tmpl, "{{ .name }}", []map[string]any{{"name": "foo"}, {"name": "bar"}})
+		if err == nil {
+			t.Fatalf("expected an execution error")
+		}
+		if !strings.Contains(err.Error(), "returned a list") {
+			t.Fatalf("expected a range suggestion in the error, got %q", err.Error())
+		}
+		if !strings.Contains(err.Error(), "{{ range . }}{{ .name }}") {
+			t.Fatalf("expected the suggested template to be built from the original spec, got %q", err.Error())
+		}
+	})
+
+	t.Run("execution error against a list already using range is not re-suggested", func(t *testing.T) {
+		spec := "{{ range . }}{{ .name.nonexistent }}{{ end }}"
+		tmpl, err := parseGoTemplate(spec)
+		if err != nil {
+			t.Fatalf("parse error: %v", err)
+		}
+		var buf bytes.Buffer
+		err = renderGoTemplate(&buf, tmpl, spec, []map[string]any{{"name": "foo"}})
+		if err == nil {
+			t.Fatalf("expected an execution error")
+		}
+		if strings.Contains(err.Error(), "returned a list") {
+			t.Fatalf("template already uses range; should not add a range suggestion, got %q", err.Error())
+		}
+	})
+
+	t.Run("execution error against a single object is not given a range suggestion", func(t *testing.T) {
+		spec := "{{ .name.nonexistent }}"
+		tmpl, err := parseGoTemplate(spec)
+		if err != nil {
+			t.Fatalf("parse error: %v", err)
+		}
+		var buf bytes.Buffer
+		err = renderGoTemplate(&buf, tmpl, spec, map[string]any{"name": "foo"})
+		if err == nil {
+			t.Fatalf("expected an execution error")
+		}
+		if strings.Contains(err.Error(), "returned a list") {
+			t.Fatalf("data isn't a list; should not add a range suggestion, got %q", err.Error())
 		}
 	})
 }

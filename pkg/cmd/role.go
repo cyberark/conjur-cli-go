@@ -98,7 +98,7 @@ Examples:
 				return err
 			}
 
-			return output.PlainJSONOrUnix(cmd, result)
+			return output.DescribeOrJSON(cmd, result)
 		},
 	}
 }
@@ -153,7 +153,7 @@ Examples:
 				}
 			}
 
-			return output.PlainJSONOrUnix(cmd, members)
+			return output.PlainListOrJSON(cmd, members)
 		},
 	}
 
@@ -192,7 +192,7 @@ Examples:
 				return err
 			}
 
-			return output.PlainJSONOrUnix(cmd, result)
+			return output.PlainListOrJSON(cmd, result)
 		},
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"reflect"
 	"strings"
 	"text/template"
 )
@@ -65,7 +66,25 @@ func roundTripJSON(data any) (any, error) {
 	return unmarshaled, nil
 }
 
-func renderGoTemplate(w io.Writer, tmpl *template.Template, data any) error {
+// rangeHint returns a suggestion appended to a template execution error
+// when the underlying data is a list and the template doesn't already
+// contain "range": the most common cause of "can't evaluate field X in
+// type []interface {}" is a template written for a single object (e.g.
+// `{{ .name }}`) run against a list command's output, which needs
+// `{{ range . }}...{{ end }}` instead. Returns "" when data isn't a
+// list, or the template already uses range (so this isn't the cause).
+func rangeHint(rawSpec string, data any) string {
+	if strings.Contains(rawSpec, "range") {
+		return ""
+	}
+	v := reflect.ValueOf(data)
+	if v.Kind() != reflect.Slice && v.Kind() != reflect.Array {
+		return ""
+	}
+	return fmt.Sprintf("\nThis command returned a list; a template runs once against the whole result, so %q needs a range to iterate it. Try: --template '{{ range . }}%s\n{{ end }}'", rawSpec, rawSpec)
+}
+
+func renderGoTemplate(w io.Writer, tmpl *template.Template, rawSpec string, data any) error {
 	unmarshaled, err := roundTripJSON(data)
 	if err != nil {
 		return err
@@ -73,7 +92,7 @@ func renderGoTemplate(w io.Writer, tmpl *template.Template, data any) error {
 
 	var buf bytes.Buffer
 	if err := tmpl.Execute(&buf, unmarshaled); err != nil {
-		return fmt.Errorf("executing go-template: %w", err)
+		return fmt.Errorf("executing go-template: %w%s", err, rangeHint(rawSpec, unmarshaled))
 	}
 
 	if !bytes.HasSuffix(buf.Bytes(), []byte("\n")) {

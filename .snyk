@@ -1,0 +1,44 @@
+# Snyk (https://snyk.io) policy file
+version: v1.5.0
+ignore:
+  SNYK-GOLANG-GITHUBCOMLABSTACKECHOV4MIDDLEWARE-17660784:
+    - '*':
+        reason: >-
+          False positive: github.com/labstack/echo/v4 is an unimported
+          transitive dependency of github.com/oapi-codegen/runtime (only its
+          unused strictmiddleware/echo helper references it - `go mod why -m
+          github.com/labstack/echo/v4` reports "main module does not need
+          module github.com/labstack/echo/v4"). Also pinned to the fixed
+          v4.15.4 via a replace directive in go.mod, but Snyk's Go scan does
+          not appear to honor that override for this finding.
+        expires: 2027-09-03T00:00:00.000Z
+  SNYK-GOLANG-GITHUBCOMLABSTACKECHOV4INTERNALPATHUTIL-17660781:
+    - '*':
+        reason: >-
+          False positive: github.com/labstack/echo/v4 is an unimported
+          transitive dependency of github.com/oapi-codegen/runtime (only its
+          unused strictmiddleware/echo helper references it - `go mod why -m
+          github.com/labstack/echo/v4` reports "main module does not need
+          module github.com/labstack/echo/v4"). Also pinned to the fixed
+          v4.15.4 via a replace directive in go.mod, but Snyk's Go scan does
+          not appear to honor that override for this finding.
+        expires: 2027-09-03T00:00:00.000Z
+  SNYK-GOLANG-GITHUBCOMLABSTACKECHOV5MIDDLEWARE-17660783:
+    - '*':
+        reason: >-
+          False positive: github.com/labstack/echo/v5 is not in this module's
+          resolved dependency graph (github.com/oapi-codegen/runtime's go.mod
+          only requires echo/v4, see go.mod). The real echo/v4 finding for the
+          same CVE (CVE-2026-55677) is fixed via the replace directive in
+          go.mod pinning echo/v4 to v4.15.4.
+        expires: 2027-09-03T00:00:00.000Z
+  SNYK-GOLANG-GITHUBCOMLABSTACKECHOV5INTERNALPATHUTIL-17660782:
+    - '*':
+        reason: >-
+          False positive: github.com/labstack/echo/v5 is not in this module's
+          resolved dependency graph (github.com/oapi-codegen/runtime's go.mod
+          only requires echo/v4, see go.mod). The real echo/v4 finding for the
+          same CVE (CVE-2026-55677) is fixed via the replace directive in
+          go.mod pinning echo/v4 to v4.15.4.
+        expires: 2027-09-03T00:00:00.000Z
+patch: {}

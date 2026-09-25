@@ -205,7 +205,7 @@ func TestPlainOneLine(t *testing.T) {
 	}
 }
 
-func TestPlainJSONOrUnixUsesPlainJSONForDefaultPlain(t *testing.T) {
+func TestPlainUsesFallbackForDefaultPlain(t *testing.T) {
 	cmd := &cobra.Command{}
 	var buf bytes.Buffer
 	cmd.SetOut(&buf)
@@ -213,72 +213,7 @@ func TestPlainJSONOrUnixUsesPlainJSONForDefaultPlain(t *testing.T) {
 	f, _ := ParseFormat("plain")
 	SetContext(cmd, f, false)
 
-	if err := PlainJSONOrUnix(cmd, map[string]any{"name": "foo"}); err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if got := buf.String(); got != "{\n  \"name\": \"foo\"\n}\n" {
-		t.Fatalf("got %q", got)
-	}
-}
-
-func TestPlainJSONOrUnixUsesPlainUnixForExplicitPlain(t *testing.T) {
-	cmd := &cobra.Command{}
-	var buf bytes.Buffer
-	cmd.SetOut(&buf)
-
-	f, _ := ParseFormat("plain")
-	SetContext(cmd, f, false)
-	SetExplicit(cmd, true)
-
-	if err := PlainJSONOrUnix(cmd, map[string]any{"name": "foo"}); err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if got := buf.String(); got != "name=foo\n" {
-		t.Fatalf("got %q", got)
-	}
-}
-
-func TestPlainJSONOrUnixUsesPlainJSONWhenExplicitNotSet(t *testing.T) {
-	cmd := &cobra.Command{}
-	var buf bytes.Buffer
-	cmd.SetOut(&buf)
-
-	f, _ := ParseFormat("plain")
-	SetContext(cmd, f, false)
-
-	if err := PlainJSONOrUnix(cmd, map[string]any{"name": "foo"}); err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if got := buf.String(); got != "{\n  \"name\": \"foo\"\n}\n" {
-		t.Fatalf("got %q", got)
-	}
-}
-
-func TestPlainJSONOrUnixUsesEmitForNonPlainFormat(t *testing.T) {
-	cmd := &cobra.Command{}
-	var buf bytes.Buffer
-	cmd.SetOut(&buf)
-
-	f, _ := ParseFormat("yaml")
-	SetContext(cmd, f, false)
-
-	if err := PlainJSONOrUnix(cmd, map[string]any{"name": "foo"}); err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-	if !strings.Contains(buf.String(), "name: foo") {
-		t.Fatalf("got %q", buf.String())
-	}
-}
-
-func TestPlainOrUnixUsesFallbackForDefaultPlain(t *testing.T) {
-	cmd := &cobra.Command{}
-	var buf bytes.Buffer
-	cmd.SetOut(&buf)
-
-	f, _ := ParseFormat("plain")
-	SetContext(cmd, f, false)
-
-	err := PlainOrUnix(cmd, map[string]any{"name": "foo"}, func() error {
+	err := Plain(cmd, map[string]any{"name": "foo"}, func() error {
 		cmd.Println("custom fallback")
 		return nil
 	})
@@ -286,11 +221,11 @@ func TestPlainOrUnixUsesFallbackForDefaultPlain(t *testing.T) {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if got := buf.String(); got != "custom fallback\n" {
-		t.Fatalf("got %q, want the custom fallback body, not the generic PlainJSON one", got)
+		t.Fatalf("got %q, want the fallback body", got)
 	}
 }
 
-func TestPlainOrUnixUsesPlainUnixForExplicitPlain(t *testing.T) {
+func TestPlainUsesFallbackForExplicitPlainToo(t *testing.T) {
 	cmd := &cobra.Command{}
 	var buf bytes.Buffer
 	cmd.SetOut(&buf)
@@ -299,23 +234,19 @@ func TestPlainOrUnixUsesPlainUnixForExplicitPlain(t *testing.T) {
 	SetContext(cmd, f, false)
 	SetExplicit(cmd, true)
 
-	fallbackCalled := false
-	err := PlainOrUnix(cmd, map[string]any{"name": "foo"}, func() error {
-		fallbackCalled = true
+	err := Plain(cmd, map[string]any{"name": "foo"}, func() error {
+		cmd.Println("custom fallback")
 		return nil
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
-	if fallbackCalled {
-		t.Fatalf("expected explicit --output plain to use PlainUnix, not the fallback")
-	}
-	if got := buf.String(); got != "name=foo\n" {
-		t.Fatalf("got %q", got)
+	if got := buf.String(); got != "custom fallback\n" {
+		t.Fatalf("Plain has no omitted/explicit divergence (that's Describe/WithLegacyDefault's job) — got %q", got)
 	}
 }
 
-func TestPlainOrUnixUsesEmitForNonPlainFormat(t *testing.T) {
+func TestPlainUsesEmitForNonPlainFormat(t *testing.T) {
 	cmd := &cobra.Command{}
 	var buf bytes.Buffer
 	cmd.SetOut(&buf)
@@ -324,7 +255,7 @@ func TestPlainOrUnixUsesEmitForNonPlainFormat(t *testing.T) {
 	SetContext(cmd, f, false)
 
 	fallbackCalled := false
-	err := PlainOrUnix(cmd, map[string]any{"name": "foo"}, func() error {
+	err := Plain(cmd, map[string]any{"name": "foo"}, func() error {
 		fallbackCalled = true
 		return nil
 	})
@@ -408,5 +339,57 @@ func TestNormalizeForInteractiveWrapsScalarRows(t *testing.T) {
 		if m["value"] != want {
 			t.Fatalf("row %d: got %v, want value=%q", i, m, want)
 		}
+	}
+}
+
+func TestPlainListOrJSONUsesPlainJSONForDefaultPlain(t *testing.T) {
+	cmd := &cobra.Command{}
+	var buf bytes.Buffer
+	cmd.SetOut(&buf)
+
+	f, _ := ParseFormat("plain")
+	SetContext(cmd, f, false)
+
+	err := PlainListOrJSON(cmd, []map[string]any{{"name": "foo"}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got := buf.String(); got != "[\n  {\n    \"name\": \"foo\"\n  }\n]\n" {
+		t.Fatalf("got %q, want the pretty-JSON legacy default", got)
+	}
+}
+
+func TestPlainListOrJSONUsesPlainListForExplicitPlain(t *testing.T) {
+	cmd := &cobra.Command{}
+	var buf bytes.Buffer
+	cmd.SetOut(&buf)
+
+	f, _ := ParseFormat("plain")
+	SetContext(cmd, f, false)
+	SetExplicit(cmd, true)
+
+	err := PlainListOrJSON(cmd, []map[string]any{{"name": "foo"}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if got := buf.String(); got != "Name\nfoo\n" {
+		t.Fatalf("got %q, want PlainList's table, not the JSON default", got)
+	}
+}
+
+func TestPlainListOrJSONUsesEmitForNonPlainFormat(t *testing.T) {
+	cmd := &cobra.Command{}
+	var buf bytes.Buffer
+	cmd.SetOut(&buf)
+
+	f, _ := ParseFormat("yaml")
+	SetContext(cmd, f, false)
+
+	err := PlainListOrJSON(cmd, []map[string]any{{"name": "foo"}})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if !strings.Contains(buf.String(), "name: foo") {
+		t.Fatalf("got %q", buf.String())
 	}
 }

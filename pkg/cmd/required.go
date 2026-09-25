@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/cyberark/conjur-cli-go/pkg/output"
 	"github.com/cyberark/conjur-cli-go/pkg/prompts"
@@ -21,7 +22,16 @@ var askForSecretValue = prompts.AskForSecretValue
 // before any required-field prompting is attempted, so that --interactive
 // passed in a non-TTY context (CI, a pipe, a background subshell) fails
 // fast instead of blocking on a read that will never resolve.
+//
+// The swa command tree is the one exception: it prompts for missing
+// required fields whenever a TTY is available, without needing
+// --interactive at all — see isSWACommand. A TTY is still required, so
+// non-interactive contexts (CI, a pipe) still fail fast rather than
+// blocking.
 func interactivePromptingEnabled(cmd *cobra.Command) (bool, error) {
+	if isSWACommand(cmd) {
+		return promptingAvailable(), nil
+	}
 	_, isInteractive, err := output.FromContext(cmd)
 	if err != nil {
 		return false, err
@@ -39,12 +49,13 @@ func requirePositionalArgs(cmd *cobra.Command, args []string, names ...string) (
 		return args, nil
 	}
 
-	arityErr := func() error {
-		return fmt.Errorf("accepts %d arg(s), received %d", n, len(args))
+	fail := func() ([]string, error) {
+		cmd.Help()
+		return nil, fmt.Errorf("accepts %d arg(s), received %d", n, len(args))
 	}
 
 	if len(args) > n {
-		return nil, arityErr()
+		return fail()
 	}
 
 	interactive, err := interactivePromptingEnabled(cmd)
@@ -52,7 +63,7 @@ func requirePositionalArgs(cmd *cobra.Command, args []string, names ...string) (
 		return nil, err
 	}
 	if !interactive {
-		return nil, arityErr()
+		return fail()
 	}
 
 	filled := make([]string, len(args), n)
@@ -96,4 +107,58 @@ func promptForMissingRequiredFlags(cmd *cobra.Command, names ...string) error {
 		}
 	}
 	return nil
+}
+
+// helpOnError wraps a cobra.PositionalArgs validator so that on failure it
+// prints the command's help before the error propagates. This is needed
+// because fang (see pkg/cmd/style) forces SilenceUsage on the root command,
+// so Cobra's own usage output never appears otherwise - the Args slot is
+// the only remaining hook that still receives *cobra.Command before RunE.
+func helpOnError(validate cobra.PositionalArgs) cobra.PositionalArgs {
+	return func(cmd *cobra.Command, args []string) error {
+		if err := validate(cmd, args); err != nil {
+			cmd.Help()
+			return err
+		}
+		return nil
+	}
+}
+
+// requireFlags returns a cobra.PositionalArgs-shaped validator (it ignores
+// args) that fails if any of the named flags were not explicitly set.
+//
+// Do not put this in a command's Args field if the command also has
+// interactive flag-prompting (promptForMissingRequiredFlags in PreRunE):
+// Cobra runs Args before PreRunE, so the check would fire before the prompt
+// ever gets a chance to fill the flag in. Use requireFlagsAfterPrompt
+// instead for those commands; reserve requireFlags/Args for flags that have
+// no prompting fallback.
+func requireFlags(names ...string) cobra.PositionalArgs {
+	return func(cmd *cobra.Command, _ []string) error {
+		var missing []string
+		for _, name := range names {
+			if !cmd.Flags().Changed(name) {
+				missing = append(missing, name)
+			}
+		}
+		if len(missing) > 0 {
+			return fmt.Errorf(`required flag(s) "%s" not set`, strings.Join(missing, `", "`))
+		}
+		return nil
+	}
+}
+
+// requireFlagsAfterPrompt returns a PreRunE-compatible function that first
+// gives interactive prompting (promptForMissingRequiredFlags) a chance to
+// fill any of the named flags, then fails - printing help first, since
+// fang forces SilenceUsage on the root command - if any are still unset.
+// This mirrors the timing of Cobra's own (now-unused) ValidateRequiredFlags,
+// which always ran after PreRunE.
+func requireFlagsAfterPrompt(names ...string) func(cmd *cobra.Command, args []string) error {
+	return func(cmd *cobra.Command, args []string) error {
+		if err := promptForMissingRequiredFlags(cmd, names...); err != nil {
+			return err
+		}
+		return helpOnError(requireFlags(names...))(cmd, args)
+	}
 }

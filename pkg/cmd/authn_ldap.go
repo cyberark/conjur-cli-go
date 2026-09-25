@@ -49,10 +49,8 @@ automatically receive the mapped Conjur roles.
 Examples:
 - conjur authn-ldap groups create admins --roles admin-role --id ad-prod
 - conjur authn-ldap groups create dev-team --roles dev-role,readonly --id ad-prod`,
-		SilenceUsage: true,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "id", "roles")
-		},
+
+		PreRunE: requireFlagsAfterPrompt("id", "roles"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			args, err := requirePositionalArgs(cmd, args, "group-name")
 			if err != nil {
@@ -88,7 +86,6 @@ Examples:
 	}
 
 	cmd.Flags().StringP("roles", "r", "", "(Required) Comma-separated list of Conjur roles to assign")
-	cmd.MarkFlagRequired("roles")
 
 	return cmd
 }
@@ -101,10 +98,8 @@ func newLdapGroupsShowCmd(clientFactory ldapGroupMappingClientFactory) *cobra.Co
 
 Examples:
 - conjur authn-ldap groups show admins --id ad-prod`,
-		SilenceUsage: true,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "id")
-		},
+
+		PreRunE: requireFlagsAfterPrompt("id"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			args, err := requirePositionalArgs(cmd, args, "group-name")
 			if err != nil {
@@ -142,10 +137,8 @@ func newLdapGroupsListCmd(clientFactory ldapGroupMappingClientFactory) *cobra.Co
 
 Examples:
 - conjur authn-ldap groups list --id ad-prod`,
-		SilenceUsage: true,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "id")
-		},
+
+		PreRunE: requireFlagsAfterPrompt("id"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			serviceID, err := cmd.Flags().GetString("id")
 			if err != nil {
@@ -178,10 +171,8 @@ Conjur roles from this LDAP group at login time.
 
 Examples:
 - conjur authn-ldap groups delete admins --id ad-prod`,
-		SilenceUsage: true,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "id")
-		},
+
+		PreRunE: requireFlagsAfterPrompt("id"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			args, err := requirePositionalArgs(cmd, args, "group-name")
 			if err != nil {
@@ -224,10 +215,8 @@ This is used for exceptions that cannot be handled by group-based mappings.
 Examples:
 - conjur authn-ldap users create jan.k --roles special-role --id ad-prod
 - conjur authn-ldap users create admin.user --roles admin-role,audit-role --id ad-prod`,
-		SilenceUsage: true,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "id", "roles")
-		},
+
+		PreRunE: requireFlagsAfterPrompt("id", "roles"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			args, err := requirePositionalArgs(cmd, args, "username")
 			if err != nil {
@@ -263,7 +252,6 @@ Examples:
 	}
 
 	cmd.Flags().StringP("roles", "r", "", "(Required) Comma-separated list of Conjur roles to assign")
-	cmd.MarkFlagRequired("roles")
 
 	return cmd
 }
@@ -276,10 +264,8 @@ func newLdapUsersShowCmd(clientFactory ldapUserMappingClientFactory) *cobra.Comm
 
 Examples:
 - conjur authn-ldap users show jan.k --id ad-prod`,
-		SilenceUsage: true,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "id")
-		},
+
+		PreRunE: requireFlagsAfterPrompt("id"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			args, err := requirePositionalArgs(cmd, args, "username")
 			if err != nil {
@@ -317,10 +303,8 @@ func newLdapUsersListCmd(clientFactory ldapUserMappingClientFactory) *cobra.Comm
 
 Examples:
 - conjur authn-ldap users list --id ad-prod`,
-		SilenceUsage: true,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "id")
-		},
+
+		PreRunE: requireFlagsAfterPrompt("id"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			serviceID, err := cmd.Flags().GetString("id")
 			if err != nil {
@@ -353,10 +337,8 @@ Conjur roles from this individual mapping at login time.
 
 Examples:
 - conjur authn-ldap users delete jan.k --id ad-prod`,
-		SilenceUsage: true,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "id")
-		},
+
+		PreRunE: requireFlagsAfterPrompt("id"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			args, err := requirePositionalArgs(cmd, args, "username")
 			if err != nil {
@@ -430,7 +412,6 @@ service instances.`,
 	}
 
 	authnLdapCmd.PersistentFlags().StringP("id", "i", "", "(Required) LDAP authenticator service ID (e.g. ad-prod)")
-	authnLdapCmd.MarkPersistentFlagRequired("id")
 
 	authnLdapCmd.AddCommand(newLdapGroupsCommand(groupFactory))
 	authnLdapCmd.AddCommand(newLdapUsersCommand(userFactory))

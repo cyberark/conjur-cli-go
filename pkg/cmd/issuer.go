@@ -52,9 +52,7 @@ func newCreateIssuerCmd(clientFactory issuerClientFactoryFunc) *cobra.Command {
 
 Examples:
  - conjur issuer create --id my-issuer --max-ttl 3000 --type aws --data '{"access_key_id": "my_key_id", "secret_access_key": "my_key_secret"}'`,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "id", "type", "max-ttl", "data")
-		},
+		PreRunE: requireFlagsAfterPrompt("id", "type", "max-ttl", "data"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := getStringFlagFunc(cmd, "id")
 			if err != nil {
@@ -97,7 +95,7 @@ Examples:
 				return err
 			}
 
-			return output.PlainJSONOrUnix(cmd, result)
+			return output.DescribeOrJSON(cmd, result)
 		},
 	}
 
@@ -105,36 +103,32 @@ Examples:
 		"id",
 		"i",
 		"",
-		"Provide an identifier (ID) for the issuer. "+
+		"(Required) Provide an identifier (ID) for the issuer. "+
 			"Allowed characters: A-Z, a-z, 0-9, + (plus), - (minus), _ (underscore)",
 	)
-	createIssuerCommand.MarkFlagRequired("id")
 
 	createIssuerCommand.Flags().StringP(
 		"type",
 		"t",
 		"",
-		"The type of issuer - dynamic secrets of this type are created under "+
+		"(Required) The type of issuer - dynamic secrets of this type are created under "+
 			"this issuer",
 	)
-	createIssuerCommand.MarkFlagRequired("type")
 
 	createIssuerCommand.Flags().IntP(
 		"max-ttl",
 		"m",
 		0,
-		"Provide the maximum validity (max allowed time-to-live) of secrets "+
+		"(Required) Provide the maximum validity (max allowed time-to-live) of secrets "+
 			"created by this issuer, in seconds.",
 	)
-	createIssuerCommand.MarkFlagRequired("max-ttl")
 
 	createIssuerCommand.Flags().String(
 		"data",
 		"",
-		"Provide a JSON object with key-value pairs. "+
+		"(Required) Provide a JSON object with key-value pairs. "+
 			"For example {\"<parameter>\": \"<value>\"}",
 	)
-	createIssuerCommand.MarkFlagRequired("data")
 
 	return createIssuerCommand
 }
@@ -146,9 +140,7 @@ func newDeleteIssuerCmd(clientFactory issuerClientFactoryFunc) *cobra.Command {
 		Long: `Delete an issuer
 Examples:
  - conjur issuer delete --id my-issuer`,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "id")
-		},
+		PreRunE: requireFlagsAfterPrompt("id"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := getStringFlagFunc(cmd, "id")
 			if err != nil {
@@ -181,9 +173,8 @@ Examples:
 		"id",
 		"i",
 		"",
-		"Provide the issuer's identifier (ID)",
+		"(Required) Provide the issuer's identifier (ID)",
 	)
-	deleteIssuerCommand.MarkFlagRequired("id")
 
 	deleteIssuerCommand.Flags().BoolP(
 		"keep-secrets",
@@ -203,9 +194,7 @@ func newGetIssuerCmd(clientFactory issuerClientFactoryFunc) *cobra.Command {
 		Long: `Retrieve information about an issuer
 Examples:
  - conjur issuer get --id my-issuer`,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "id")
-		},
+		PreRunE: requireFlagsAfterPrompt("id"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := getStringFlagFunc(cmd, "id")
 			if err != nil {
@@ -222,7 +211,7 @@ Examples:
 				return err
 			}
 
-			return output.PlainJSONOrUnix(cmd, result)
+			return output.DescribeOrJSON(cmd, result)
 		},
 	}
 
@@ -230,9 +219,8 @@ Examples:
 		"id",
 		"i",
 		"",
-		"Provide the issuer's identifier (ID)",
+		"(Required) Provide the issuer's identifier (ID)",
 	)
-	getIssuerCommand.MarkFlagRequired("id")
 
 	return getIssuerCommand
 }
@@ -255,7 +243,7 @@ Examples:
 				return err
 			}
 
-			return output.PlainJSONOrUnix(cmd, result)
+			return output.PlainListOrJSON(cmd, result)
 		},
 	}
 
@@ -271,9 +259,7 @@ You can update the issuer's maximum validity (max-ttl) and/or the data argument'
 Examples:
  - conjur issuer update --id my-issuer --data '{"access_key_id": "new_key_id", "secret_access_key": "new_key_secret"}'
  - conjur issuer update --id my-issuer --max-ttl 5000`,
-		PreRunE: func(cmd *cobra.Command, args []string) error {
-			return promptForMissingRequiredFlags(cmd, "id")
-		},
+		PreRunE: requireFlagsAfterPrompt("id"),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			id, err := getStringFlagFunc(cmd, "id")
 			if err != nil {
@@ -316,7 +302,7 @@ Examples:
 				return err
 			}
 
-			return output.PlainJSONOrUnix(cmd, result)
+			return output.DescribeOrJSON(cmd, result)
 		},
 	}
 
@@ -324,9 +310,8 @@ Examples:
 		"id",
 		"i",
 		"",
-		"Provide the issuer's identifier (ID)",
+		"(Required) Provide the issuer's identifier (ID)",
 	)
-	updateIssuerCommand.MarkFlagRequired("id")
 
 	updateIssuerCommand.Flags().IntP(
 		"max-ttl",
