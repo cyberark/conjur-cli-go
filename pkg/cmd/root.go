@@ -69,6 +69,7 @@ func Execute() {
 	rootCmd.SetErr(os.Stderr)
 
 	adjustOutputShorthand(rootCmd, os.Args[1:])
+	rejectUnknownSubcommands(rootCmd)
 
 	err := style.Execute(rootCmd)
 	if err != nil {

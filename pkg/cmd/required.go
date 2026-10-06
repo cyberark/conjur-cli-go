@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -160,5 +161,36 @@ func requireFlagsAfterPrompt(names ...string) func(cmd *cobra.Command, args []st
 			return err
 		}
 		return helpOnError(requireFlags(names...))(cmd, args)
+	}
+}
+
+// rejectUnknownSubcommands makes every group command (one with subcommands
+// but no Run/RunE of its own) fail on an unrecognized subcommand with
+// Cobra's "Did you mean this?" suggestions, instead of silently printing
+// help and exiting 0. Cobra only does this natively for the root command:
+// for a non-runnable group, execute() returns flag.ErrHelp before Args is
+// consulted, so the group has to be made runnable. Bare `group` still
+// shows help.
+func rejectUnknownSubcommands(cmd *cobra.Command) {
+	for _, c := range cmd.Commands() {
+		rejectUnknownSubcommands(c)
+	}
+	if !cmd.HasParent() || !cmd.HasSubCommands() || cmd.Runnable() {
+		return
+	}
+	// SuggestionsFor, unlike Cobra's own root-level path, does not default
+	// this itself (0 would only match exact names).
+	if cmd.SuggestionsMinimumDistance <= 0 {
+		cmd.SuggestionsMinimumDistance = 2
+	}
+	cmd.RunE = func(c *cobra.Command, args []string) error {
+		if len(args) == 0 {
+			return c.Help()
+		}
+		msg := fmt.Sprintf("unknown command %q for %q", args[0], c.CommandPath())
+		if s := c.SuggestionsFor(args[0]); len(s) > 0 {
+			msg += "\n\nDid you mean this?\n\t" + strings.Join(s, "\n\t")
+		}
+		return errors.New(msg)
 	}
 }
