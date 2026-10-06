@@ -84,3 +84,8 @@ func TestSwaApplyResult(t *testing.T) {
 	assert.Equal(t, "prod", result["name"])
 	assert.Equal(t, "created", result["action"])
 }
+
+func TestAddSWAFileFlag_UsageHintsAtSchemaHelp(t *testing.T) {
+	cmd := newSWAFileTestCmd()
+	assert.Contains(t, cmd.Flags().Lookup("file").Usage, "--file <path> --help")
+}

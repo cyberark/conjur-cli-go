@@ -15,7 +15,7 @@ import (
 // structure no flag reaches (attestation, workload configuration beyond
 // the SPIFFE ID template, server authentication data).
 func addSWAFileFlag(cmd *cobra.Command) {
-	cmd.Flags().StringP("file", "f", "", "JSON request body. Fields also settable by flags are overridden by whichever flag was explicitly passed. Use '-' to read from stdin.")
+	cmd.Flags().StringP("file", "f", "", "JSON request body. Fields also settable by flags are overridden by whichever flag was explicitly passed. Use '-' to read from stdin. Run with --file <path> --help to see the expected JSON shape.")
 }
 
 // swaReadBodyFlag reads --file (if provided) as JSON into target. It
