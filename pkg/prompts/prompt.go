@@ -349,3 +349,20 @@ func validateNotEmpty() func(s string) error {
 		return nil
 	}
 }
+
+// Confirm asks a yes/no question, defaulting to "no". Callers must confirm
+// PromptingAvailable() before calling.
+func Confirm(title string) (bool, error) {
+	var ok bool
+	err := huh.NewForm(huh.NewGroup(
+		huh.NewConfirm().
+			Title(title).
+			Affirmative("Yes").
+			Negative("No").
+			Value(&ok),
+	)).
+		WithTheme(style.GetTheme()).
+		WithAccessible(useAccessibleForm()).
+		Run()
+	return ok, err
+}

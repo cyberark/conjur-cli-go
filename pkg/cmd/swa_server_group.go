@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"fmt"
+
 	"github.com/cyberark/conjur-api-go/conjurapi/swa"
 	"github.com/cyberark/conjur-cli-go/pkg/clients"
 	"github.com/cyberark/conjur-cli-go/pkg/output"
@@ -267,7 +269,7 @@ Examples:
 }
 
 func newSWAServerGroupDeleteCmd(clientFactory serverGroupsClientFactoryFunc) *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "delete <trust-domain> <name>",
 		Short: "Delete a SWA server group",
 		Long: `Delete a Secure Workload Access (SWA) server group.
@@ -281,6 +283,10 @@ Examples:
 				return err
 			}
 			trustDomain, name := args[0], args[1]
+
+			if err := confirmSWADelete(cmd, fmt.Sprintf("server group '%s' in trust domain '%s' and all servers and node groups beneath it", name, trustDomain)); err != nil {
+				return err
+			}
 
 			client, err := clientFactory(cmd)
 			if err != nil {
@@ -300,6 +306,8 @@ Examples:
 				))
 		},
 	}
+	addSWAForceFlag(cmd)
+	return cmd
 }
 
 func newSWAServerGroupApplyCmd(clientFactory serverGroupsClientFactoryFunc) *cobra.Command {

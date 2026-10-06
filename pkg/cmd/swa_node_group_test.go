@@ -187,7 +187,7 @@ func TestSWANodeGroupDelete(t *testing.T) {
 	cmd := newNodeGroupTestCmd(mock)
 
 	stdout, stderr, err := executeCommandForTest(t, cmd, "node-group", "delete",
-		"prod.example.com", "web-servers", "app-pods")
+		"prod.example.com", "web-servers", "app-pods", "--force")
 
 	assert.NoError(t, err, stderr)
 	assert.Contains(t, stdout, "Status:")
