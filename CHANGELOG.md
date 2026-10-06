@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 ### Added
 - Add `conjur swa` commands to manage Secure Workload Access. CNJR-15190
 
+### Changed
+- Commands and flags that the backend doesn't support (`authn-ldap`, `pubkeys`, `policy fetch`, `--dry-run`, `swa`) are now hidden based on API capabilities and the cached server version, rather than on SaaS vs. self-hosted alone. CNJR-15451
+
 ## [9.3.1] - 2026-09-14
 
 ### Added

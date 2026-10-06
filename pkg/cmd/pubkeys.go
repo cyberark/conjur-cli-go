@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/cyberark/conjur-api-go/conjurapi/contract"
 	"github.com/cyberark/conjur-cli-go/pkg/clients"
 
 	"github.com/spf13/cobra"
@@ -76,7 +77,7 @@ Examples:
 
 func init() {
 	config := clients.LoadConfigOrDefault()
-	if !config.IsSaaS() {
+	if capabilityAvailable(config, contract.CapabilityPublicKeys) {
 		pubKeysCmd := newPubKeysCommand(pubKeysClientFactory)
 		rootCmd.AddCommand(pubKeysCmd)
 	}

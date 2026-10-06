@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"github.com/cyberark/conjur-api-go/conjurapi/contract"
 	"github.com/cyberark/conjur-api-go/conjurapi/swa"
 	"github.com/cyberark/conjur-cli-go/pkg/clients"
 	"github.com/spf13/cobra"
@@ -75,12 +76,12 @@ func wrapSWAErrors(cmd *cobra.Command, userMessage func(error) string) {
 }
 
 func init() {
-	// SWA is cloud-only. On a non-SaaS config, "swa" is a no-op: it's never
+	// SWA is cloud-only. Where the capability is unsupported, "swa" is a no-op: it's never
 	// added to rootCmd at all, rather than added and Hidden — there's
 	// nothing to discover or invoke, since ClientV2.SWA() would only ever
 	// return an error anyway.
 	config := clients.LoadConfigOrDefault()
-	if !config.IsSaaS() {
+	if !capabilityAvailable(config, contract.CapabilitySWAManagement) {
 		return
 	}
 	rootCmd.AddCommand(newSWACommand())
