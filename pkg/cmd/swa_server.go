@@ -525,7 +525,7 @@ Examples:
 }
 
 func newSWAServerDeleteCmd(clientFactory serversClientFactoryFunc) *cobra.Command {
-	return &cobra.Command{
+	cmd := &cobra.Command{
 		Use:   "delete <trust-domain> <server-group> <name>",
 		Short: "Delete a SWA server",
 		Long: `Delete a Secure Workload Access (SWA) server.
@@ -539,6 +539,10 @@ Examples:
 				return err
 			}
 			trustDomain, serverGroup, name := args[0], args[1], args[2]
+
+			if err := confirmSWADelete(cmd, fmt.Sprintf("server '%s' in server group '%s' of trust domain '%s'", name, serverGroup, trustDomain)); err != nil {
+				return err
+			}
 
 			client, err := clientFactory(cmd)
 			if err != nil {
@@ -559,6 +563,8 @@ Examples:
 				))
 		},
 	}
+	addSWAForceFlag(cmd)
+	return cmd
 }
 
 func newSWAServerApplyCmd(clientFactory serversClientFactoryFunc) *cobra.Command {

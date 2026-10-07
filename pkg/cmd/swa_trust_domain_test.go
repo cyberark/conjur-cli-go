@@ -172,7 +172,7 @@ func TestSWATrustDomainDelete(t *testing.T) {
 	}
 	cmd := newTrustDomainTestCmd(mock, nil)
 
-	stdout, _, err := executeCommandForTest(t, cmd, "trust-domain", "delete", "prod.example.com")
+	stdout, _, err := executeCommandForTest(t, cmd, "trust-domain", "delete", "prod.example.com", "--force")
 
 	assert.NoError(t, err)
 	assert.Contains(t, stdout, "Status:")

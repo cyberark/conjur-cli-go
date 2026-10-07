@@ -273,7 +273,7 @@ func TestSWAServerDelete(t *testing.T) {
 	cmd := newServerTestCmd(mock)
 
 	stdout, stderr, err := executeCommandForTest(t, cmd, "server", "delete",
-		"prod.example.com", "web-servers", "server-a")
+		"prod.example.com", "web-servers", "server-a", "--force")
 
 	assert.NoError(t, err, stderr)
 	assert.Contains(t, stdout, "Status:")
