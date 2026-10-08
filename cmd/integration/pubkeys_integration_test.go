@@ -18,7 +18,7 @@ func TestPubkeysIntegration(t *testing.T) {
 
 		if err != nil {
 			assert.Contains(t, stdOut, "Command \"pubkeys\" is deprecated")
-			assert.Contains(t, stdErr, "Public keys endpoint is not available on this server")
+			assert.Contains(t, stdErr, "Public Keys is not supported in")
 			return
 		}
 

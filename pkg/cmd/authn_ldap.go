@@ -8,6 +8,7 @@ import (
 	"text/tabwriter"
 
 	"github.com/cyberark/conjur-api-go/conjurapi"
+	"github.com/cyberark/conjur-api-go/conjurapi/contract"
 	"github.com/cyberark/conjur-cli-go/pkg/clients"
 	"github.com/cyberark/conjur-cli-go/pkg/output"
 	"github.com/spf13/cobra"
@@ -421,9 +422,8 @@ service instances.`,
 
 func init() {
 	config := clients.LoadConfigOrDefault()
-	authnLdapCmd := newAuthnLdapCommand(ldapGroupClientFactory, ldapUserClientFactory)
-	if !config.IsSaaS() {
-		rootCmd.AddCommand(authnLdapCmd)
+	if capabilityAvailable(config, contract.CapabilityLdapMappings) {
+		rootCmd.AddCommand(newAuthnLdapCommand(ldapGroupClientFactory, ldapUserClientFactory))
 	}
 }
 

@@ -47,6 +47,10 @@ func TestPolicyLoadCmdInteractivePrompting(t *testing.T) {
 }
 
 func TestPolicyFetchCmdInteractivePrompting(t *testing.T) {
+	// Fetch is hidden when the cached server version predates it, so don't
+	// let the developer's real ~/.conjurrc decide whether the command exists.
+	t.Setenv("CONJURRC", t.TempDir()+"/nonexistent-conjurrc")
+
 	t.Run("fetch subcommand interactive with TTY prompts for missing branch", func(t *testing.T) {
 		withPromptingSeams(t, true, "prompted-branch")
 

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/cyberark/conjur-api-go/conjurapi"
+	"github.com/cyberark/conjur-api-go/conjurapi/contract"
 	"github.com/cyberark/conjur-cli-go/pkg/clients"
 	"github.com/cyberark/conjur-cli-go/pkg/output"
 	"github.com/cyberark/conjur-cli-go/pkg/utils"
@@ -23,7 +24,7 @@ func loadPolicyCommandRunner(
 		var err error
 
 		config := clients.LoadConfigOrDefault()
-		if !config.IsSaaS() {
+		if capabilityAvailable(config, contract.CapabilityPolicyDryRun) {
 			dryrun, err = cmd.Flags().GetBool("dry-run")
 		}
 
@@ -258,7 +259,7 @@ func newPolicyCommand(clientFactory policyClientFactoryFunc) *cobra.Command {
 
 	config := clients.LoadConfigOrDefault()
 
-	if !config.IsSaaS() {
+	if capabilityAvailable(config, contract.CapabilityPolicyFetch) {
 		policyCmd.AddCommand(newPolicyFetchCommand(clientFactory))
 	}
 
@@ -282,7 +283,7 @@ Examples:
 		RunE:    loadPolicyCommandRunner(clientFactory, conjurapi.PolicyModePost),
 	}
 	cmd.PersistentFlags().StringP("file", "f", "", "(Required) The policy file to load")
-	if !config.IsSaaS() {
+	if capabilityAvailable(config, contract.CapabilityPolicyDryRun) {
 		cmd.PersistentFlags().BoolP("dry-run", "", false, "Dry run mode (input policy will be validated without applying the changes)")
 	}
 
@@ -323,7 +324,7 @@ Examples:
 	}
 
 	cmd.PersistentFlags().StringP("file", "f", "", "(Required) The policy file to load")
-	if !config.IsSaaS() {
+	if capabilityAvailable(config, contract.CapabilityPolicyDryRun) {
 		cmd.PersistentFlags().BoolP("dry-run", "", false, "Dry run mode (input policy will be validated without applying the changes)")
 	}
 
@@ -344,7 +345,7 @@ Examples:
 	}
 
 	cmd.PersistentFlags().StringP("file", "f", "", "(Required) The policy file to load")
-	if !config.IsSaaS() {
+	if capabilityAvailable(config, contract.CapabilityPolicyDryRun) {
 		cmd.PersistentFlags().BoolP("dry-run", "", false, "Dry run mode (input policy will be validated without applying the changes)")
 	}
 
