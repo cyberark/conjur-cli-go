@@ -48,7 +48,7 @@ configure_oidc_providers() {
   wait_for_keycloak_server
   fetch_keycloak_certificate
   create_keycloak_users
-  echo "keycloak admin console url: http://0.0.0.0:7777/auth/admin"
+  echo "keycloak admin console url: http://0.0.0.0:7777/admin"
 }
 
 generate_identity_policy() {  
@@ -60,7 +60,7 @@ generate_identity_policy() {
 
 # Retrieves a JWT from keycloak and saves it to the file `/jwt` in the cli container.
 fetch_jwt() {
-  TOKEN=$(echo $(docker compose exec cli bash -c 'curl -X POST "http://keycloak:8080/auth/realms/master/protocol/openid-connect/token" \
+  TOKEN=$(echo $(docker compose exec cli bash -c 'curl -X POST "http://keycloak:8080/realms/master/protocol/openid-connect/token" \
     --header "Content-Type: application/x-www-form-urlencoded" \
     --data-urlencode "grant_type=client_credentials" \
     --data-urlencode "client_id=conjurClient" \

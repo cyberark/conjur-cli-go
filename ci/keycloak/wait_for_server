@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-SERVER_HEALTH_CHECK_URL="http://localhost:8080/"
+SERVER_HEALTH_CHECK_URL="http://localhost:8080/realms/master"
 SERVER_IS_READY="N0"
 
 function print_help() {
@@ -40,7 +40,7 @@ function wait_for_keycloak() {
 
 function set_server_readiness()
 {
-  curl --silent --output /dev/null "${SERVER_HEALTH_CHECK_URL}"
+  curl --silent --fail --output /dev/null "${SERVER_HEALTH_CHECK_URL}"
   local ret_code=$?
   echo "Return code of accessing ${SERVER_HEALTH_CHECK_URL} is: ${ret_code}"
   if [[ "${ret_code}" -eq 0 ]] ; then
