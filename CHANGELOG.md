@@ -6,9 +6,6 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
-### Changed
-- Test infrastructure migrated from Keycloak 4.3.0.Final (WildFly) to the current Quarkus-based Keycloak image; realm URLs no longer include the `/auth` prefix.
-
 ## [9.3.2] - 2026-09-30
 
 ### Added
