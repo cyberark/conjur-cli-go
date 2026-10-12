@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -51,7 +52,11 @@ func swaReadBodyFlag(cmd *cobra.Command, target any) (bool, error) {
 		return false, fmt.Errorf("failed to read request body: %w", err)
 	}
 
-	if err := json.Unmarshal(data, target); err != nil {
+	// Unknown fields are rejected so a typo in a field name fails loudly
+	// instead of silently dropping part of the operator's request.
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(target); err != nil {
 		return false, fmt.Errorf("failed to parse JSON request body: %w", err)
 	}
 

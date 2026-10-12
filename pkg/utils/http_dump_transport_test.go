@@ -70,6 +70,19 @@ func TestDumpTransport(t *testing.T) {
 			},
 		},
 		{
+			description: "Request body is redacted on SWA requests",
+			path:        "/api/swa/servers",
+			body:        `{"name":"srv","authentication":{"data":"sensitive-material"}}`,
+			assert: func(t *testing.T, req *http.Request, dump string) {
+				assert.Contains(t, dump, redactedString)
+				assert.NotContains(t, dump, "sensitive-material")
+
+				reqBody, err := io.ReadAll(req.Body)
+				assert.Nil(t, err)
+				assert.Equal(t, `{"name":"srv","authentication":{"data":"sensitive-material"}}`, string(reqBody))
+			},
+		},
+		{
 			description: "Request body is maintained on other requests",
 			body:        "some-body",
 			assert: func(t *testing.T, req *http.Request, dump string) {
@@ -119,6 +132,19 @@ func TestDumpTransport(t *testing.T) {
 			body:        "{\"some\":\"body\"}",
 			assert: func(t *testing.T, res *http.Response, dump string) {
 				assert.Contains(t, dump, redactedString)
+			},
+		},
+		{
+			description: "Body is redacted on SWA responses",
+			path:        "/api/swa/servers/srv",
+			body:        `{"name":"srv","authentication":{"data":"sensitive-material"}}`,
+			assert: func(t *testing.T, res *http.Response, dump string) {
+				assert.Contains(t, dump, redactedString)
+				assert.NotContains(t, dump, "sensitive-material")
+
+				body, err := io.ReadAll(res.Body)
+				assert.Nil(t, err)
+				assert.Contains(t, string(body), "sensitive-material")
 			},
 		},
 		{

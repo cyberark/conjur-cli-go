@@ -159,7 +159,7 @@ Examples:
 
 		PreRunE: requireFlagsAfterPrompt("workload-type"),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "server-group", "name")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "server-group", "name")
 			if err != nil {
 				return err
 			}
@@ -198,7 +198,7 @@ Examples:
 - conjur swa node-group get prod.example.com web-servers app-pods`,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "server-group", "name")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "server-group", "name")
 			if err != nil {
 				return err
 			}
@@ -228,7 +228,7 @@ Examples:
 - conjur swa node-group list prod.example.com web-servers`,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "server-group")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "server-group")
 			if err != nil {
 				return err
 			}
@@ -276,7 +276,7 @@ Examples:
 - conjur swa node-group update prod.example.com web-servers app-pods --description "New description"`,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "server-group", "name")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "server-group", "name")
 			if err != nil {
 				return err
 			}
@@ -315,7 +315,7 @@ Examples:
 - conjur swa node-group delete prod.example.com web-servers app-pods`,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "server-group", "name")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "server-group", "name")
 			if err != nil {
 				return err
 			}
@@ -360,7 +360,7 @@ Examples:
 
 		PreRunE: requireFlagsAfterPrompt("workload-type"),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "server-group", "name")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "server-group", "name")
 			if err != nil {
 				return err
 			}

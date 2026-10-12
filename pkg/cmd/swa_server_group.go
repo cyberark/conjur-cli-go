@@ -121,7 +121,7 @@ Examples:
 - conjur swa server-group create prod.example.com web-servers --file attestation.json`,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "name")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "name")
 			if err != nil {
 				return err
 			}
@@ -160,7 +160,7 @@ Examples:
 - conjur swa server-group get prod.example.com web-servers`,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "name")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "name")
 			if err != nil {
 				return err
 			}
@@ -190,7 +190,7 @@ Examples:
 - conjur swa server-group list prod.example.com`,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain")
 			if err != nil {
 				return err
 			}
@@ -239,7 +239,7 @@ Examples:
 - conjur swa server-group update prod.example.com web-servers --file attestation.json`,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "name")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "name")
 			if err != nil {
 				return err
 			}
@@ -278,7 +278,7 @@ Examples:
 - conjur swa server-group delete prod.example.com web-servers`,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "name")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "name")
 			if err != nil {
 				return err
 			}
@@ -320,7 +320,7 @@ Examples:
 - conjur swa server-group apply prod.example.com web-servers --file attestation.json`,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "name")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "name")
 			if err != nil {
 				return err
 			}

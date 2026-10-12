@@ -17,14 +17,14 @@ func Render(w io.Writer, format Format, data any) error {
 	case FormatYAML:
 		return renderYAML(w, data)
 	case FormatTable:
-		return renderTable(w, data)
+		return renderTable(safeWriter(w), data)
 	case FormatCustomColumns:
-		return renderCustomColumns(w, format.Columns, data)
+		return renderCustomColumns(safeWriter(w), format.Columns, data)
 	case FormatGoTemplate:
 		if format.ParsedTemplate == nil {
 			return fmt.Errorf("go-template format requires a parsed template")
 		}
-		return renderGoTemplate(w, format.ParsedTemplate, format.RawSpec, data)
+		return renderGoTemplate(safeWriter(w), format.ParsedTemplate, format.RawSpec, data)
 	case FormatPlain:
 		return fmt.Errorf("output.Render does not support FormatPlain; callers must render plain text themselves")
 	default:

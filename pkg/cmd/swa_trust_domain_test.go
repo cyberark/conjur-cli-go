@@ -202,3 +202,18 @@ func TestSWATrustDomainClientFactoryError(t *testing.T) {
 	assert.Error(t, err)
 	assert.Contains(t, stderr, "factory boom")
 }
+
+func TestSWATrustDomainDelete_RejectsDotSegmentName(t *testing.T) {
+	mock := &mockTrustDomains{
+		deleteFn: func(ctx context.Context, name string) error {
+			t.Fatalf("Delete must not be called for name %q", name)
+			return nil
+		},
+	}
+	cmd := newTrustDomainTestCmd(mock, nil)
+
+	_, _, err := executeCommandForTest(t, cmd, "trust-domain", "delete", "..", "--force")
+
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "invalid name")
+}
