@@ -51,11 +51,12 @@ services:
       - ./tmp/.bashrc:/root/.bashrc
       - go-modules:/go/pkg/mod # Put modules cache into a separate volume
   keycloak:
-    image: registry.tld/jboss/keycloak:4.3.0.Final
-    platform: linux/amd64
+    build:
+      context: ../ci/keycloak
+      dockerfile: Dockerfile
     environment:
-      - KEYCLOAK_USER=admin
-      - KEYCLOAK_PASSWORD=admin
+      - KC_BOOTSTRAP_ADMIN_USERNAME=admin
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
       - KEYCLOAK_APP_USER=alice
       - KEYCLOAK_APP_USER_PASSWORD=alice
       - KEYCLOAK_APP_USER_EMAIL=alice@conjur.net
@@ -64,8 +65,7 @@ services:
       - KEYCLOAK_SECOND_APP_USER_EMAIL=bob@conjur.net
       - KEYCLOAK_NON_CONJUR_APP_USER=not_in_conjur
       - KEYCLOAK_NON_CONJUR_APP_USER_PASSWORD=not_in_conjur
-      - KEYCLOAK_NON_CONJUR_APP_USER_EMAIL=not_in_conjur
-      - DB_VENDOR=H2
+      - KEYCLOAK_NON_CONJUR_APP_USER_EMAIL=not_in_conjur@conjur.net
       - KEYCLOAK_CLIENT_ID=conjurClient
       - KEYCLOAK_REDIRECT_URI=http://127.0.0.1:8888/callback
       - KEYCLOAK_CLIENT_SECRET=1234
@@ -75,7 +75,6 @@ services:
       - "7788:8443"
     volumes:
       - ../ci/keycloak:/scripts
-      - ../ci/keycloak/standalone.xml:/opt/jboss/keycloak/standalone/configuration/standalone.xml
 
   ldap-server:
     image: osixia/openldap

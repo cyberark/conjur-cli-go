@@ -158,7 +158,7 @@ func TestOIDCIntegration(t *testing.T) {
 		{
 			description: "conjur cli user authenticates with keycloak",
 			oidcConnection: oidcConnection{
-				providerURI:  "https://keycloak:8443/auth/realms/master",
+				providerURI:  "https://keycloak:8443/realms/master",
 				clientID:     "conjurClient",
 				clientSecret: "1234",
 			},

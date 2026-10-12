@@ -100,9 +100,9 @@ func TestJWTIntegration(t *testing.T) {
 		{
 			description: "conjur cli user authenticates with jwt",
 			jwtConnection: jwtConnection{
-				jwksURI:          "http://keycloak:8080/auth/realms/master/protocol/openid-connect/certs",
+				jwksURI:          "http://keycloak:8080/realms/master/protocol/openid-connect/certs",
 				tokenAppProperty: "preferred_username",
-				issuer:           "http://keycloak:8080/auth/realms/master",
+				issuer:           "http://keycloak:8080/realms/master",
 			},
 			jwtConfig: authnJwtConfig{
 				jwtFilePath: "/jwt",
