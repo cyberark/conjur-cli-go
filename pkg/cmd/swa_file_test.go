@@ -53,6 +53,19 @@ func TestSwaReadBodyFlag_InvalidJSON(t *testing.T) {
 	assert.ErrorContains(t, err, "failed to parse JSON request body")
 }
 
+func TestSwaReadBodyFlag_UnknownField(t *testing.T) {
+	cmd := newSWAFileTestCmd()
+	assert.NoError(t, cmd.ParseFlags([]string{"--file", "-"}))
+	cmd.SetIn(bytes.NewBufferString(`{"name":"x","nmae":"typo"}`))
+
+	var target swaFileTestBody
+	provided, err := swaReadBodyFlag(cmd, &target)
+
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "nmae")
+	assert.False(t, provided)
+}
+
 func TestSetSWAFileSchemaHelp_HiddenWithoutFileFlag(t *testing.T) {
 	cmd := newSWAFileTestCmd()
 	setSWAFileSchemaHelp(cmd, "SCHEMA MARKER")

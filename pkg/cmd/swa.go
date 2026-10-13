@@ -3,6 +3,9 @@ package cmd
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io/fs"
+	"strings"
 
 	"github.com/cyberark/conjur-api-go/conjurapi/contract"
 	"github.com/cyberark/conjur-api-go/conjurapi/swa"
@@ -85,4 +88,33 @@ func init() {
 		return
 	}
 	rootCmd.AddCommand(newSWACommand())
+}
+
+// swaPositionalArgs is requirePositionalArgs plus a guard against names
+// that don't survive as a single path segment. SWA names go into the
+// request path, where PathEscape leaves dots alone and net/url then
+// resolves them as dot segments: ".." collapses the URL onto its parent
+// collection (a delete aimed at /api/swa/trust-domains/.. lands on
+// /api/swa/), and "." or an empty name collapses it onto the collection
+// itself. The SDK only validates names on create/apply bodies, so get,
+// update and delete would otherwise send them unchecked.
+func swaPositionalArgs(cmd *cobra.Command, args []string, names ...string) ([]string, error) {
+	args, err := requirePositionalArgs(cmd, args, names...)
+	if err != nil {
+		return nil, err
+	}
+	for i, a := range args {
+		if !isSWAPathSegment(a) {
+			return nil, fmt.Errorf("invalid %s %q: must be a single, non-empty path segment (not \".\" or \"..\")", names[i], a)
+		}
+	}
+	return args, nil
+}
+
+// isSWAPathSegment reports whether s is usable as one path element:
+// fs.ValidPath rejects "", "..", and slash-delimited forms with empty or
+// ".." elements, and the remaining two cases it allows (".", and anything
+// containing "/") are not a single segment either.
+func isSWAPathSegment(s string) bool {
+	return fs.ValidPath(s) && s != "." && !strings.Contains(s, "/")
 }

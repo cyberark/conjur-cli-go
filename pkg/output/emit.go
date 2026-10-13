@@ -270,6 +270,7 @@ func normalizeForInteractive(data any) (rows []any, isSingleObject bool, err err
 	if err := json.Unmarshal(raw, &unmarshaled); err != nil {
 		return nil, false, fmt.Errorf("interactive: unmarshaling data: %w", err)
 	}
+	unmarshaled = sanitizeValue(unmarshaled)
 
 	switch v := unmarshaled.(type) {
 	case nil:

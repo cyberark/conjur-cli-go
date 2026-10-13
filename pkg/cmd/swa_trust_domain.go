@@ -151,7 +151,7 @@ Examples:
 - conjur swa trust-domain create prod.example.com --jwt-signature-algorithm ES256 --jwt-token-ttl 300`,
 
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "name")
+			args, err := swaPositionalArgs(cmd, args, "name")
 			if err != nil {
 				return err
 			}
@@ -189,7 +189,7 @@ Examples:
 - conjur swa trust-domain get prod.example.com`,
 
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "name")
+			args, err := swaPositionalArgs(cmd, args, "name")
 			if err != nil {
 				return err
 			}
@@ -263,7 +263,7 @@ Examples:
 - conjur swa trust-domain update prod.example.com --x509-workload-ttl 7200`,
 
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "name")
+			args, err := swaPositionalArgs(cmd, args, "name")
 			if err != nil {
 				return err
 			}
@@ -301,7 +301,7 @@ Examples:
 - conjur swa trust-domain delete prod.example.com`,
 
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "name")
+			args, err := swaPositionalArgs(cmd, args, "name")
 			if err != nil {
 				return err
 			}
@@ -342,7 +342,7 @@ Examples:
 - conjur swa trust-domain apply prod.example.com --jwt-signature-algorithm ES256`,
 
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "name")
+			args, err := swaPositionalArgs(cmd, args, "name")
 			if err != nil {
 				return err
 			}

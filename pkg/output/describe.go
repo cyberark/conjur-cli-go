@@ -117,7 +117,7 @@ func DescribeOrOrderedJSON(cmd *cobra.Command, parsed any, raw []byte, opts ...D
 		if pretty, err := utils.PrettyPrintJSON(raw); err == nil {
 			raw = pretty
 		}
-		cmd.Println(string(raw))
+		cmd.Println(sanitizeText(string(raw)))
 		return nil
 	}))
 	return Describe(cmd, parsed, opts...)
@@ -180,7 +180,7 @@ func Describe(cmd *cobra.Command, data any, opts ...DescribeOption) error {
 // terminal width rather than being truncated — no field's data is ever cut
 // short to fit the screen (ADR 0001).
 func RenderDescribe(cmd *cobra.Command, doc *DescribeDoc) error {
-	w := cmd.OutOrStdout()
+	w := safeWriter(cmd.OutOrStdout())
 	width := terminalWidth()
 
 	writeDescribeFields(w, doc.Fields, 0, width)

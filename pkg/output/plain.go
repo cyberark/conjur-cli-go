@@ -37,7 +37,7 @@ func PlainList(cmd *cobra.Command, data any) error {
 	}
 
 	if v.Kind() != reflect.Slice && v.Kind() != reflect.Array {
-		cmd.Println(data)
+		cmd.Println(sanitizeText(fmt.Sprint(data)))
 		return nil
 	}
 
@@ -54,7 +54,7 @@ func PlainList(cmd *cobra.Command, data any) error {
 	}
 	if allScalar {
 		for i := 0; i < v.Len(); i++ {
-			cmd.Println(v.Index(i).Interface())
+			cmd.Println(sanitizeText(fmt.Sprint(v.Index(i).Interface())))
 		}
 		return nil
 	}
@@ -162,7 +162,7 @@ func PlainList(cmd *cobra.Command, data any) error {
 		}
 	}
 
-	cmd.Print(b.String())
+	cmd.Print(sanitizeText(b.String()))
 	return nil
 }
 

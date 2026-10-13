@@ -83,3 +83,27 @@ func TestWrapSWAErrors_LeavesNilErrorUnchanged(t *testing.T) {
 
 	assert.NoError(t, leaf.RunE(leaf, nil))
 }
+
+func TestSWAPositionalArgs_RejectsDotSegments(t *testing.T) {
+	cmd := &cobra.Command{Use: "get"}
+
+	for _, bad := range []string{"", ".", "..", "a/b", "/"} {
+		_, err := swaPositionalArgs(cmd, []string{"td", bad}, "trust-domain", "name")
+		assert.Error(t, err, bad)
+		assert.Contains(t, err.Error(), "name")
+
+		_, err = swaPositionalArgs(cmd, []string{bad, "x"}, "trust-domain", "name")
+		assert.Error(t, err, bad)
+		assert.Contains(t, err.Error(), "trust-domain")
+	}
+}
+
+func TestSWAPositionalArgs_AcceptsOrdinaryNames(t *testing.T) {
+	cmd := &cobra.Command{Use: "get"}
+
+	for _, ok := range []string{"td", "my.trust-domain_1", ".hidden", "a..b", "..."} {
+		args, err := swaPositionalArgs(cmd, []string{ok}, "name")
+		assert.NoError(t, err, ok)
+		assert.Equal(t, []string{ok}, args)
+	}
+}

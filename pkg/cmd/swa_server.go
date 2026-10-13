@@ -375,7 +375,7 @@ Examples:
 		SilenceUsage: true,
 
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "server-group", "name")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "server-group", "name")
 			if err != nil {
 				return err
 			}
@@ -414,7 +414,7 @@ Examples:
 - conjur swa server get prod.example.com web-servers server-a`,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "server-group", "name")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "server-group", "name")
 			if err != nil {
 				return err
 			}
@@ -444,7 +444,7 @@ Examples:
 - conjur swa server list prod.example.com web-servers`,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "server-group")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "server-group")
 			if err != nil {
 				return err
 			}
@@ -495,7 +495,7 @@ Examples:
 		SilenceUsage: true,
 
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "server-group", "name")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "server-group", "name")
 			if err != nil {
 				return err
 			}
@@ -534,7 +534,7 @@ Examples:
 - conjur swa server delete prod.example.com web-servers server-a`,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "server-group", "name")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "server-group", "name")
 			if err != nil {
 				return err
 			}
@@ -580,7 +580,7 @@ Examples:
 		SilenceUsage: true,
 
 		RunE: func(cmd *cobra.Command, args []string) error {
-			args, err := requirePositionalArgs(cmd, args, "trust-domain", "server-group", "name")
+			args, err := swaPositionalArgs(cmd, args, "trust-domain", "server-group", "name")
 			if err != nil {
 				return err
 			}

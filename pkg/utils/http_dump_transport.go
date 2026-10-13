@@ -120,6 +120,12 @@ func (d *dumpTransport) dumpRequest(req *http.Request) []byte {
 		rx = `"data":`
 	}
 
+	// We redact any SWA request: server authentication data and other
+	// workload-access configuration travel in these bodies
+	if strings.Contains(req.URL.Path, "/api/swa/") {
+		rx = ".*"
+	}
+
 	// We redact any request for authorization, regardless of the body content
 	if strings.Contains(req.URL.Path, "/authn") {
 		rx = ".*"
@@ -147,6 +153,13 @@ func (d *dumpTransport) dumpRequest(req *http.Request) []byte {
 // sanitizes the response body if it includes a Conjur token.
 func (d *dumpTransport) dumpResponse(res *http.Response) []byte {
 	rx := "{\"protected\":\".*\",\"payload\":\".*\",\"signature\":\".*\"}"
+
+	// We redact any SWA response body
+	if res.Request != nil &&
+		res.Request.URL != nil &&
+		strings.Contains(res.Request.URL.Path, "/api/swa/") {
+		rx = ".*"
+	}
 
 	// We redact any response and cookies for authorization with identity flow
 	if res.Request != nil &&
