@@ -8,6 +8,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [9.3.2] - 2026-09-30
 
+### Security
+- Upgraded Go to 1.27.3.
+
 ### Added
 - Add `conjur swa` commands to manage Secure Workload Access. CNJR-15190
 
