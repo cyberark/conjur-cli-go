@@ -52,6 +52,7 @@ type ConjurClient interface {
 	CreateHost(id string, token string) (conjurapi.HostFactoryHostResponse, error)
 	PublicKeys(kind string, identifier string) ([]byte, error)
 	EnableAuthenticator(authenticatorType string, serviceID string, enabled bool) error
+	SetAuthenticatorEnabled(id string, enabled bool) error
 
 	LdapCreateGroupMapping(serviceID, groupName string, roles []string) (*conjurapi.LdapGroupMappingResponse, error)
 	LdapShowGroupMapping(serviceID, groupName string) (*conjurapi.LdapGroupMappingResponse, error)

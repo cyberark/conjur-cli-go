@@ -496,3 +496,108 @@ func TestBuildDescribeDoc_TopLevelMap_JSONArrayOfStrings(t *testing.T) {
 		t.Errorf("Roles = %q, want %q", got["Roles"], "admin, user")
 	}
 }
+
+type EmbeddedBase struct {
+	Type string `json:"type"`
+	Name string `json:"name"`
+}
+
+type embeddedExported struct {
+	EmbeddedBase
+	Branch string `json:"branch"`
+}
+
+type embeddedPointer struct {
+	*EmbeddedBase
+	Branch string `json:"branch"`
+}
+
+type embeddedTagged struct {
+	EmbeddedBase `json:"base"`
+}
+
+// fieldPairs lists doc's fields as "Label=value", in order.
+func fieldPairs(doc *DescribeDoc) []string {
+	pairs := make([]string, len(doc.Fields))
+	for i, f := range doc.Fields {
+		pairs[i] = f.Label + "=" + f.Value
+	}
+	return pairs
+}
+
+func TestBuildDescribeDoc_EmbeddedStructFieldsArePromoted(t *testing.T) {
+	// As in encoding/json, an embedded struct's fields read as the outer
+	// struct's own, in place, not as a group named after the embedded type.
+	doc, _ := BuildDescribeDoc(embeddedExported{EmbeddedBase: EmbeddedBase{Type: "jwt", Name: "myVendor"}, Branch: "conjur/authn-jwt"})
+	if got, want := strings.Join(fieldPairs(doc), ", "), "Type=jwt, Name=myVendor, Branch=conjur/authn-jwt"; got != want {
+		t.Errorf("fields = %q, want %q", got, want)
+	}
+	if len(doc.Groups) != 0 {
+		t.Errorf("embedded struct must not become a group, got %+v", doc.Groups)
+	}
+}
+
+func TestBuildDescribeDoc_EmbeddedPointer(t *testing.T) {
+	doc, _ := BuildDescribeDoc(embeddedPointer{EmbeddedBase: &EmbeddedBase{Type: "jwt", Name: "myVendor"}, Branch: "b"})
+	if got, want := strings.Join(fieldPairs(doc), ", "), "Type=jwt, Name=myVendor, Branch=b"; got != want {
+		t.Errorf("fields = %q, want %q", got, want)
+	}
+
+	// JSON leaves a nil embedded pointer out, so the report shows nothing for it.
+	doc, _ = BuildDescribeDoc(embeddedPointer{Branch: "b"})
+	if got, want := strings.Join(fieldPairs(doc), ", "), "Branch=b"; got != want {
+		t.Errorf("fields = %q, want %q", got, want)
+	}
+}
+
+func TestBuildDescribeDoc_EmbeddedStructWithJSONNameIsAGroup(t *testing.T) {
+	// A json name makes the embedded struct a named JSON object, so it stays
+	// a group of its own.
+	doc, _ := BuildDescribeDoc(embeddedTagged{EmbeddedBase{Type: "jwt", Name: "myVendor"}})
+	if len(doc.Groups) != 1 || doc.Groups[0].Label != "Base" {
+		t.Fatalf("expected one Base group, got %+v", doc.Groups)
+	}
+}
+
+func TestBuildDescribeDoc_NestedMapUsesDottedKeys(t *testing.T) {
+	// Mirrors an authenticator's data: a map[string]any decoded from JSON,
+	// with an object and a list inside it.
+	var data map[string]any
+	if err := json.Unmarshal([]byte(`{
+		"audience": "conjur",
+		"identity": {"token_app_property": "repository_id", "identity_path": "data/apps"},
+		"scopes": ["openid", "email"],
+		"empty": {}
+	}`), &data); err != nil {
+		t.Fatal(err)
+	}
+	doc, _ := BuildDescribeDoc(struct {
+		Data map[string]any `json:"data"`
+	}{data})
+	want := "audience=conjur, empty={}, identity.identity_path=data/apps, identity.token_app_property=repository_id, scopes=[\"openid\",\"email\"]"
+	if len(doc.Fields) != 1 || doc.Fields[0].Value != want {
+		t.Errorf("Data = %+v, want %q", doc.Fields, want)
+	}
+	if strings.Contains(doc.Fields[0].Value, "map[") {
+		t.Errorf("nested map must not render in Go syntax: %q", doc.Fields[0].Value)
+	}
+}
+
+func TestBuildDescribeDoc_SliceOfObjectsJoinsAsJSON(t *testing.T) {
+	doc, _ := BuildDescribeDoc(map[string]any{"items": []any{map[string]any{"id": "a"}, "b"}})
+	if got, want := doc.Fields[0].Value, `{"id":"a"}, b`; got != want {
+		t.Errorf("Items = %q, want %q", got, want)
+	}
+}
+
+func TestBuildDescribeDoc_EmptyStringRendersDash(t *testing.T) {
+	doc, _ := BuildDescribeDoc(struct {
+		Name   string            `json:"name"`
+		Branch string            `json:"branch"`
+		Tags   []string          `json:"tags"`
+		Labels map[string]string `json:"labels"`
+	}{Name: "x", Tags: []string{"a", ""}, Labels: map[string]string{"k": ""}})
+	if got, want := strings.Join(fieldPairs(doc), ", "), "Name=x, Branch=-, Tags=a, -, Labels=k=-"; got != want {
+		t.Errorf("fields = %q, want %q", got, want)
+	}
+}

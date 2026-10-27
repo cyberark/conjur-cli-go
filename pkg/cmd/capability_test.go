@@ -48,6 +48,7 @@ func TestCapabilityAvailable(t *testing.T) {
 	t.Run("unreleased V2 API without the override", func(t *testing.T) {
 		t.Setenv(contract.UnreleasedOverrideEnvVar, "")
 		assert.False(t, capabilityAvailable(saas, contract.CapabilityGroupsV2))
+		assert.False(t, capabilityAvailable(saas, contract.CapabilityAuthenticatorsV2))
 		assert.True(t, capabilityAvailable(saas, contract.CapabilitySWAManagement), "released APIs stay available")
 	})
 }

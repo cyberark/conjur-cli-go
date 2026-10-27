@@ -15,6 +15,16 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `delete` removes everything in the branch and asks for confirmation unless `--force` is given.
   On Self-Hosted older than 1.29.0 the commands are hidden and fail with "not supported on
   Self-Hosted older than 1.29.0". CNJR-15243
+- Add `conjur authenticator create`, `get`, `list`, `update` and `delete` (authenticators v2 API).
+  `delete` asks for confirmation unless `--force` is given.
+  `enable` and `disable` now use the v2 API on Conjur Cloud and v1 on Self-Hosted. On Self-Hosted older
+  than 1.29.0 the new commands are hidden and fail with "not supported on Self-Hosted older than 1.29.0".
+  CNJR-15227
+
+### Fixed
+- Describe output lists an embedded struct's fields as the object's own (no `Authenticator Base:` heading),
+  shows nested maps as dotted keys (`identity.token_app_property=...`) instead of Go's `map[...]`, and
+  shows an empty string as `-`. CNJR-15227
 
 ## [9.3.2] - 2026-10-29
 
