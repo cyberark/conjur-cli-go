@@ -33,6 +33,9 @@ func TestCapabilityAvailable(t *testing.T) {
 		{"groups on SaaS", saas, contract.CapabilityGroupsV2, true},
 		{"groups, too old", selfHosted("1.28.0"), contract.CapabilityGroupsV2, false},
 		{"groups, new enough", selfHosted("1.29.0"), contract.CapabilityGroupsV2, true},
+		{"branches on SaaS", saas, contract.CapabilityBranchesV2, true},
+		{"branches, too old", selfHosted("1.28.0"), contract.CapabilityBranchesV2, false},
+		{"branches, new enough", selfHosted("1.29.0"), contract.CapabilityBranchesV2, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
