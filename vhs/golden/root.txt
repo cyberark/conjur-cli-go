@@ -13,6 +13,7 @@
     authn-ldap [command] [--flags]             Manage LDAP authentication group and user mappings
     check <resource-id> <privilege> [--flags]  Check a role's privilege on a resource
     completion [command]                       Generate the autocompletion script for the specified shell
+    group [command]                            Manage groups
     help [command]                             Help about any command
     host [command]                             Host commands (rotate-api-key)
     hostfactory [command]                      Manage host factories

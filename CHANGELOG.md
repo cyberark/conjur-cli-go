@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
+### Added
+- Add `conjur group` commands to manage groups: `create`, `get`, `list`, `update`, `delete`,
+  `members list|add|remove` and `annotation delete`. Members are given as `<kind>:<id>`, e.g.
+  `host:data/apps/myapp`. On Self-Hosted older than 1.29.0 the commands are hidden and fail with
+  "not supported on Self-Hosted older than 1.29.0". CNJR-15229
+
 ## [9.3.2] - 2026-10-29
 
 ### Security

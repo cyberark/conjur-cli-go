@@ -3,6 +3,7 @@ package cmd
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -52,12 +53,23 @@ func swaReadBodyFlag(cmd *cobra.Command, target any) (bool, error) {
 		return false, fmt.Errorf("failed to read request body: %w", err)
 	}
 
+	// null decodes without an error and leaves target unchanged, so it would
+	// send an empty request.
+	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
+		return false, errors.New("failed to parse JSON request body: expected a JSON object, got null")
+	}
+
 	// Unknown fields are rejected so a typo in a field name fails loudly
 	// instead of silently dropping part of the operator's request.
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(target); err != nil {
 		return false, fmt.Errorf("failed to parse JSON request body: %w", err)
+	}
+	// Decode reads only the first JSON value, so anything after it is
+	// rejected rather than dropped.
+	if err := dec.Decode(&json.RawMessage{}); err != io.EOF {
+		return false, errors.New("failed to parse JSON request body: unexpected data after the first JSON value")
 	}
 
 	return true, nil

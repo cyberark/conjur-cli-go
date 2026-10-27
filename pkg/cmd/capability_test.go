@@ -30,10 +30,21 @@ func TestCapabilityAvailable(t *testing.T) {
 		{"LDAP, too old", selfHosted("1.27.0"), contract.CapabilityLdapMappings, false},
 		{"LDAP, new enough", selfHosted("1.28.0"), contract.CapabilityLdapMappings, true},
 		{"versioned, version not cached", selfHosted(""), contract.CapabilityPolicyFetch, true},
+		{"groups on SaaS", saas, contract.CapabilityGroupsV2, true},
+		{"groups, too old", selfHosted("1.28.0"), contract.CapabilityGroupsV2, false},
+		{"groups, new enough", selfHosted("1.29.0"), contract.CapabilityGroupsV2, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			assert.Equal(t, tt.want, capabilityAvailable(tt.config, tt.cap))
 		})
 	}
+
+	// TestMain enables the unreleased V2 APIs; without it the SDK refuses them
+	// until they're released, so their commands are hidden.
+	t.Run("unreleased V2 API without the override", func(t *testing.T) {
+		t.Setenv(contract.UnreleasedOverrideEnvVar, "")
+		assert.False(t, capabilityAvailable(saas, contract.CapabilityGroupsV2))
+		assert.True(t, capabilityAvailable(saas, contract.CapabilitySWAManagement), "released APIs stay available")
+	})
 }
