@@ -93,8 +93,9 @@ NOTICES.txt                Third-party licenses — regenerate when dependencies
   (or `--output interactive`) and a TTY (`interactivePromptingEnabled`); on a
   TTY without it they fail. Only the `swa` commands prompt on a TTY alone.
   Unknown subcommands are rejected by `rejectUnknownSubcommands`.
-- Identifiers (resource, variable, user ids, ...) are positional arguments, not
-  `--id`/`-i` flags (ADR 0004).
+- New commands take a single required identifier as a positional argument, not
+  `--id`/`-i` (ADR 0004). `variable get -i` and `issuer get --id` predate this
+  and stay.
 - Every command needs `Use`, `Short` and a `Long` with an `Examples:` list in the
   existing format (`- conjur widget get <id>`).
 - Interface decisions (noun/verb order, backwards compatibility with the Python
