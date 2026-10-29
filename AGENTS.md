@@ -74,7 +74,7 @@ NOTICES.txt                Third-party licenses — regenerate when dependencies
   TTY without it they fail. Only the `swa` commands prompt on a TTY alone.
   Unknown subcommands are rejected by `rejectUnknownSubcommands`.
 - New commands take a single required identifier as a positional argument, not
-  `--id`/`-i` (ADR 0004). `variable get -i` and `issuer get --id` predate this
+  `--id`/`-i`. `variable get -i` and `issuer get --id` predate this
   and stay.
 - Every command needs `Use`, `Short` and a `Long` with an `Examples:` list in the
   existing format (`- conjur widget get <id>`). Other interface decisions are in
@@ -91,7 +91,7 @@ NOTICES.txt                Third-party licenses — regenerate when dependencies
 - `--debug` wraps the HTTP transport with `utils.NewDumpTransport`. If a new
   endpoint carries secrets in its request or response body, add a redaction
   rule in `pkg/utils/http_dump_transport.go`, ordered from most to least
-  specific. Look at the `/secrets/static` and `/api/swa/` rules.
+  specific. See the `/issuers` and `/api/swa/` rules.
 
 ### Output (`pkg/output`)
 
@@ -107,8 +107,8 @@ NOTICES.txt                Third-party licenses — regenerate when dependencies
   existing commands must print exactly what they printed before; scripts rely
   on it.
 - Never render a response type that holds a secret value. Copy it into a type
-  without that field first (see `secretMetadata` in `secret.go`). Output is
-  built by reflection, so every field shows up in every format.
+  without that field first. Output is built by reflection, so every field
+  shows up in every format.
 
 ### Capability gating
 
@@ -156,15 +156,15 @@ GOOS=windows go build ./... && GOOS=windows go vet ./...   # GoReleaser builds W
   `TestType_Method` or `TestCommand_Scenario`; use `t.Run` subtests,
   table-driven cases, `t.Helper()` and `t.Cleanup` to restore package vars.
 - Command tests run the real cobra tree against a fake client:
-  - New style: a `mock<Group>Client` struct with func fields, where calling an
-    unset one fails the test, injected through the command constructor. See
-    `runSecretCmd` and `mockSecretClient` in `secret_test.go`.
+  - New style: a mock struct with func fields, injected through the command
+    constructor. See `mockHostClient` in `host_test.go` or `mockIssuerClient`
+    in `issuer_test.go`.
   - Helpers in `utils_test.go`: `executeCommandForTest`,
     `executeCommandForTestWithPromptResponses`, `mockStdio`, `withStdin`, ...
-  - Vars such as `secretConfig`, `promptingAvailable` and `askForValue` can be
+  - Vars such as `promptingAvailable` and `askForValue` can be
     overridden in tests.
-- Assert on stdout, stderr and the error. For secrets, assert the value never
-  appears in any output (see `secretValueSentinel`).
+- Assert on stdout, stderr and the error. No existing test checks that a secret
+  stays out of output; new tests for commands that handle secrets should.
 - Every new command needs unit tests for the happy path, validation errors
   (missing or invalid args and flags, conflicting flags), server errors passed
   through, and output formats (default and at least `--output json`). Add
