@@ -18,14 +18,30 @@ for all server calls.
 ## Repository layout
 
 ```
-cmd/conjur/                main package; cmd/integration*/ integration tests (OSS, SaaS)
-pkg/cmd/                   Every cobra command, one file per group (style/: fang theme)
-pkg/clients/               conjurapi client construction, login flows, --debug wiring
-pkg/output/                --output rendering; pkg/pagination/, pkg/prompts/ (huh)
-pkg/utils/                 HTTP dump transport with redaction (--debug), TLS, JSON helpers
-test/wiremock/, vhs/       WireMock mappings for unit tests; VHS tapes + golden TTY outputs
-ci/, dev/, bin/            Docker Compose test envs, local dev environment, scripts
-design/design-decisions.md Why the CLI interface looks the way it does
+cmd/
+  conjur/                  main package (binary entry point)
+  integration/             Integration tests against Conjur OSS in Docker (build tag `integration`)
+  integration_cloud/       Integration tests against a SaaS tenant (build tag `integration`; not run in CI, the Jenkinsfile stage is commented out)
+pkg/
+  cmd/                     package cmd: every cobra command, one file per command group
+    style/                 fang/lipgloss theme and Execute wrapper
+  clients/                 Building the conjurapi client, login flows (authn, OIDC, cloud/Identity), --debug wiring
+    qr/                    QR rendering for MFA
+    test/identity_mock/    Identity mock server for tests
+  output/                  --output rendering layer (json, yaml, plain, table, interactive, custom-columns, go-template)
+  pagination/              Concurrent auto-pagination for list commands
+  prompts/                 Interactive prompts (huh)
+  utils/                   HTTP dump transport with redaction (--debug), TLS/cert helpers, JSON helpers
+  version/                 Version/Tag set via ldflags, telemetry version
+test/wiremock/             WireMock mappings used by unit tests (bin/test_unit)
+vhs/                       VHS terminal recordings: tapes/ + golden/ outputs (TTY regression tests)
+ci/                        Docker Compose test environments (OSS, Keycloak, Okta, LDAP, JWT, Identity)
+dev/                       Local dev environment (start/stop/exec)
+bin/                       Build, unit-test, release and publish scripts
+Jenkinsfile                CI pipeline
+.goreleaser.yml, nfpm.yaml Release packaging
+CHANGELOG.md               Keep a Changelog format — update on every user-visible change
+NOTICES.txt                Third-party licenses — regenerate when dependencies change (see CONTRIBUTING.md)
 ```
 
 ## Architecture
