@@ -6,10 +6,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 
 ## [Unreleased]
 
-## [9.3.2] - 2026-09-30
+## [9.3.2] - 2026-10-29
 
 ### Security
 - Upgraded Go to 1.27.3.
+- Upgraded `github.com/go-jose/go-jose/v4` to v4.1.6 to address an inefficient algorithmic complexity vulnerability. CNJR-15715
 
 ### Added
 - Add `conjur swa` commands to manage Secure Workload Access. CNJR-15190
