@@ -7,13 +7,17 @@ set -e
 cd "$(dirname "${0}")"
 
 . ./build_utils
+. ./artifactory_repo_helpers
 
 function print_help() {
-  echo "Internal Release Usage: ${0} --internal"
-  echo "External Release Usage: ${0} --edge"
-  echo "Promote Usage: ${0} --promote --source <VERSION> --target <VERSION>"
-  echo " --internal: publish images to registry.tld"
+  echo "Internal Release Usage: ${0} --internal --artifactory-repo=<host>/<repo>"
+  echo "External Release Usage: ${0} --edge [--source-artifactory-repo=<host>/<repo> --pull]"
+  echo "Promote Usage: ${0} --promote --source <VERSION> --target <VERSION> --source-artifactory-repo=<host>/<repo> [--pull]"
+  echo " --internal: publish images to Artifactory"
   echo " --edge: publish docker images to docker hub"
+  echo " --artifactory-repo=<host>/<repo>: Artifactory Docker repo to publish to (required with --internal)"
+  echo " --source-artifactory-repo=<host>/<repo>: Artifactory Docker repo holding the source images (required with --promote or --pull; defaults to --artifactory-repo)"
+  echo " --pull: pull source images from Artifactory before publishing"
   echo " --source <VERSION>: specify version number of local image"
   echo " --target <VERSION>: specify version number of remote image"
 }
@@ -28,6 +32,8 @@ PUBLISH_INTERNAL=false
 PUBLISH_EDGE=false
 PROMOTE=false
 PULL_SOURCE_IMAGES=false
+ARTIFACTORY_REPO=""
+SOURCE_ARTIFACTORY_REPO=""
 
 while [[ $# -gt 0 ]]; do
   case "${1}" in
@@ -42,6 +48,12 @@ while [[ $# -gt 0 ]]; do
     ;;
   --promote)
     PROMOTE=true
+    ;;
+  --artifactory-repo=*)
+    ARTIFACTORY_REPO="$(normalize_repo_name "${1#*=}")"
+    ;;
+  --source-artifactory-repo=*)
+    SOURCE_ARTIFACTORY_REPO="$(normalize_repo_name "${1#*=}")"
     ;;
   --source)
     SOURCE_ARG="${2}"
@@ -65,7 +77,6 @@ while [[ $# -gt 0 ]]; do
 done
 
 readonly REGISTRY="cyberark"
-readonly LOCAL_REGISTRY="registry.tld"
 # Version derived from CHANGLEOG and automated release library
 VERSION_WITH_COMMIT="$(project_version_with_commit)"
 readonly VERSION_WITH_COMMIT
@@ -73,14 +84,30 @@ readonly IMAGES=(
   "conjur-cli"
 )
 
+SOURCE_ARTIFACTORY_REPO="${SOURCE_ARTIFACTORY_REPO:-${ARTIFACTORY_REPO}}"
 if [[ ${PUBLISH_INTERNAL} = true ]]; then
-  echo "Publishing built images internally to registry.tld."
+  require_artifactory_repo "${ARTIFACTORY_REPO}" --artifactory-repo
+fi
+if [[ ${PROMOTE} = true || ${PULL_SOURCE_IMAGES} = true ]]; then
+  require_artifactory_repo "${SOURCE_ARTIFACTORY_REPO}" --source-artifactory-repo
+fi
+
+# pull_source_images <tag>: pull each image's <tag> from the source Artifactory repo.
+function pull_source_images() {
+  echo "Pulling source images from Artifactory"
+  for IMAGE_NAME in "${IMAGES[@]}"; do
+    docker pull "${SOURCE_ARTIFACTORY_REPO}${IMAGE_NAME}:${1}"
+  done
+}
+
+if [[ ${PUBLISH_INTERNAL} = true ]]; then
+  echo "Publishing built images internally to Artifactory."
   SOURCE_TAG=${VERSION_WITH_COMMIT}
   REMOTE_TAG=${VERSION_WITH_COMMIT}
 
   echo "SOURCE_TAG=${SOURCE_TAG}, REMOTE_TAG=${REMOTE_TAG}"
   for IMAGE_NAME in "${IMAGES[@]}"; do
-    tag_and_push "${IMAGE_NAME}:${SOURCE_TAG}" "${LOCAL_REGISTRY}/${IMAGE_NAME}:${REMOTE_TAG}"
+    tag_and_push "${IMAGE_NAME}:${SOURCE_TAG}" "${ARTIFACTORY_REPO}${IMAGE_NAME}:${REMOTE_TAG}"
   done
 fi
 
@@ -89,10 +116,7 @@ if [[ ${PUBLISH_EDGE} = true ]]; then
   SOURCE_TAG=${VERSION_WITH_COMMIT}
 
   if [[ ${PULL_SOURCE_IMAGES} = true ]]; then
-    echo "Pulling source images from local registry"
-    for IMAGE_NAME in "${IMAGES[@]}"; do
-      docker pull "${LOCAL_REGISTRY}/${IMAGE_NAME}:${SOURCE_TAG}"
-    done
+    pull_source_images "${SOURCE_TAG}"
   fi
 
   for IMAGE_NAME in "${IMAGES[@]}"; do
@@ -118,15 +142,12 @@ if [[ ${PROMOTE} = true ]]; then
   )
 
   if [[ ${PULL_SOURCE_IMAGES} = true ]]; then
-    echo "Pulling source images from local registry"
-    for IMAGE_NAME in "${IMAGES[@]}"; do
-      docker pull "${LOCAL_REGISTRY}/${IMAGE_NAME}:${SOURCE_TAG}"
-    done
+    pull_source_images "${SOURCE_TAG}"
   fi
 
   for IMAGE_NAME in "${IMAGES[@]}"; do
     for tag in "${TAGS[@]}" $(gen_versions "${REMOTE_TAG}"); do
-      tag_and_push "${LOCAL_REGISTRY}/${IMAGE_NAME}:${SOURCE_TAG}" "${REGISTRY}/${IMAGE_NAME}:${tag}"
+      tag_and_push "${SOURCE_ARTIFACTORY_REPO}${IMAGE_NAME}:${SOURCE_TAG}" "${REGISTRY}/${IMAGE_NAME}:${tag}"
     done
   done
 fi
