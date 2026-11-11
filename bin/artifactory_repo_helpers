@@ -1,0 +1,29 @@
+#!/bin/bash
+
+# Helpers for scripts that take an Artifactory repo prefix ("<host>/<repo>")
+# as an argument rather than hardcoding it.
+
+# normalize_repo_name <repo>
+# Prints the repo prefix with exactly one trailing "/", so it can be prepended
+# directly to an image name. Prints nothing for an empty value.
+function normalize_repo_name() {
+  local repo="${1:-}"
+  while [[ "${repo}" == */ ]]; do
+    repo="${repo%/}"
+  done
+  if [[ -z "${repo}" ]]; then
+    return 0
+  fi
+  echo "${repo}/"
+}
+
+# require_artifactory_repo <value> <flag>
+# Exits with a usage error if no Artifactory repo prefix was supplied for <flag>.
+function require_artifactory_repo() {
+  local value="${1:-}"
+  local flag="${2}"
+  if [[ -z "${value}" ]]; then
+    echo "$0: ${flag}=<host>/<repo> is required" >&2
+    exit 1
+  fi
+}

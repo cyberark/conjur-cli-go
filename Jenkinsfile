@@ -28,13 +28,19 @@ if (params.MODE == "PROMOTE") {
     env.INFRAPOOL_PRODUCT_NAME = "${productName}"
     env.INFRAPOOL_DD_PRODUCT_TYPE_NAME = "${productTypeName}"
 
+    // The image being promoted was published to the 'latest' tier by a master build.
+    dockerArtifactory.login(INFRAPOOL_EXECUTORV2_AGENT_0)
+    def srcRepoName = "${cliRepoFamily()}-latest-local"
+    // "<host>/<repo>"; ${ARTIFACTORY_HOST} is expanded by the shell on the InfraPool host.
+    def srcRepo = "\${ARTIFACTORY_HOST}/${srcRepoName}"
+
     // Scan the image before promoting
     // NOTE: no-handle form per migration-patterns.md#8 — promote() allocates its own
     // ExecutorV2 with no local Snyk output to sync, so the Snyk->DefectDojo sync
     // silently no-ops here regardless of handle. Signature update only, not an
     // execution rewrite of the promote-closure agentSh/agentPut/agentGet calls below.
     runSecurityScans(
-      image: "registry.tld/conjur-cli:${sourceVersion}-${gitCommit(INFRAPOOL_EXECUTORV2_AGENT_0)}",
+      image: "${artifactoryHost()}/${srcRepoName}/conjur-cli:${sourceVersion}-${gitCommit(INFRAPOOL_EXECUTORV2_AGENT_0)}",
       buildMode: params.MODE,
       branch: env.BRANCH_NAME,
       arch: 'linux/amd64'
@@ -55,8 +61,8 @@ if (params.MODE == "PROMOTE") {
 
     // Promote source version to target version.
 
-    // NOTE: the use of --pull to ensure source images are pulled from internal registry
-    INFRAPOOL_EXECUTORV2_AGENT_0.agentSh "source ./bin/build_utils && ./bin/publish_container_images --promote --source ${sourceVersion}-\$(git_commit) --target ${targetVersion} --pull"
+    // NOTE: the use of --pull to ensure source images are pulled from Artifactory.
+    INFRAPOOL_EXECUTORV2_AGENT_0.agentSh "source ./bin/build_utils && ./bin/publish_container_images --promote --source ${sourceVersion}-\$(git_commit) --target ${targetVersion} --source-artifactory-repo=${srcRepo} --pull"
 
     // Ensure the working directory is a safe git directory for the subsequent
     // promotion operations after this block.
@@ -80,8 +86,6 @@ pipeline {
   environment {
     // Sets the MODE to the specified or autocalculated value as appropriate
     MODE = release.canonicalizeMode()
-    // Ensures CI uses the internal registry for conjur edge images
-    REGISTRY_URL = "registry.tld"
   }
 
   triggers {
@@ -235,19 +239,19 @@ pipeline {
       }
     }
 
-    // Publish container images to internal registry. Need to push before we do security scans
-    // since the Snyk scans pull from artifactory on a seprate executor node
-    stage('Push images to internal registry') {
+    // Publish container images to Artifactory. Need to push before we do security scans
+    // since the Snyk scans pull from Artifactory on a separate executor node
+    stage('Push images to Artifactory') {
       steps {
         script {
-          sh './bin/publish_container_images --internal'
+          dockerArtifactory.login()
+          sh "./bin/publish_container_images --internal ${artifactoryRepoArgs()}"
         }
       }
     }
 
     stage('Integration test while scanning') {
       environment {
-        INFRAPOOL_REGISTRY_URL = "${REGISTRY_URL}"
         // Values to direct scan results to the right place in DefectDojo
         INFRAPOOL_PRODUCT_NAME = "${productName}"
         INFRAPOOL_DD_PRODUCT_TYPE_NAME = "${productTypeName}"
@@ -263,7 +267,10 @@ pipeline {
               script {
                 dir('ci') {
                   try {
-                    sh 'summon -f ./secrets.yml -e ci ./test_integration'
+                    // Registry prefix holding the conjur edge image (see conjurEdgeRegistry).
+                    withEnv(["INFRAPOOL_REGISTRY_URL=${conjurEdgeRegistry()}"]) {
+                      sh 'summon -f ./secrets.yml -e ci ./test_integration'
+                    }
                   } finally {
                     // Relative to dir('ci') above, unlike the removed infrapool
                     // handle's agentArchiveArtifacts, which resolved from the
@@ -280,7 +287,7 @@ pipeline {
           steps {
             script {
               runSecurityScans(
-                image: "registry.tld/${containerImageWithTag()}",
+                image: scanImageRef(),
                 buildMode: params.MODE,
                 branch: env.BRANCH_NAME,
                 arch: 'linux/amd64'
@@ -377,4 +384,43 @@ def containerImageWithTag() {
     returnStdout: true,
     script: 'source ./bin/build_utils && echo "conjur-cli:$(project_version_with_commit)"'
   )
+}
+
+// Artifactory Docker repo family holding this repo's published images
+// (conjur-cli-go-docker-{dev,latest,release}-local). A method rather than a script-level
+// variable, because script-level defs are not visible inside methods and are not yet
+// assigned when the PROMOTE block above runs.
+def cliRepoFamily() {
+  return 'conjur-cli-go-docker'
+}
+
+// Artifactory host from the agent image's ARTIFACTORY_HOST env var (never hardcoded in source).
+// For Groovy steps such as runSecurityScans that take an image ref; shell commands can use
+// ${ARTIFACTORY_HOST} directly.
+def artifactoryHost() {
+  if (!env.ARTIFACTORY_HOST) {
+    error('ARTIFACTORY_HOST is not set on this agent')
+  }
+  return env.ARTIFACTORY_HOST
+}
+
+// --artifactory-repo flag for bin/publish_container_images, with the tier derived from the
+// branch: -dev-local on feature branches, -latest-local on master, -release-local on release/*.
+def artifactoryRepoArgs() {
+  return "--artifactory-repo=\${ARTIFACTORY_HOST}/${dockerArtifactory.repo(cliRepoFamily())}"
+}
+
+// Image ref of the build's conjur-cli image as pushed to this branch's tier.
+def scanImageRef() {
+  return "${artifactoryHost()}/${dockerArtifactory.repo(cliRepoFamily())}/${containerImageWithTag()}"
+}
+
+// Registry prefix to pull the conjur edge image from during integration tests. Conjur's master
+// build publishes edge to conjur-docker-latest-local and mirrors it to conjur-docker-dev-local.
+// Dev branches can only read -dev-local repos, so they use the mirror; master, main and release/*
+// builds read -latest-local. The tier decision stays in dockerArtifactory.repo. Relies on the
+// docker login done by the 'Push images to Artifactory' stage on this node.
+def conjurEdgeRegistry() {
+  def tier = dockerArtifactory.repo(cliRepoFamily()).endsWith('-dev-local') ? 'dev' : 'latest'
+  return "${artifactoryHost()}/conjur-docker-${tier}-local"
 }
