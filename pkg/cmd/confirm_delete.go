@@ -11,17 +11,17 @@ import (
 // askForConfirmation is a test-overridable seam for prompts.Confirm.
 var askForConfirmation = prompts.Confirm
 
-// addSWAForceFlag registers --force on swa delete commands, letting
+// addForceFlag registers --force on delete commands, letting
 // non-interactive callers (CI, scripts) skip the confirmation prompt.
-func addSWAForceFlag(cmd *cobra.Command) {
+func addForceFlag(cmd *cobra.Command) {
 	cmd.Flags().Bool("force", false, "Delete without asking for confirmation. Required when no terminal is available.")
 }
 
-// confirmSWADelete gates a destructive swa delete. With --force it proceeds
+// confirmDelete gates a destructive delete. With --force it proceeds
 // silently; with a TTY it asks the user to confirm; otherwise it refuses,
 // so a piped/CI invocation never deletes without an explicit opt-in.
 // what describes the resource (and anything removed along with it).
-func confirmSWADelete(cmd *cobra.Command, what string) error {
+func confirmDelete(cmd *cobra.Command, what string) error {
 	force, err := cmd.Flags().GetBool("force")
 	if err != nil {
 		return err

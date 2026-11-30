@@ -284,7 +284,7 @@ Examples:
 			}
 			trustDomain, name := args[0], args[1]
 
-			if err := confirmSWADelete(cmd, fmt.Sprintf("server group '%s' in trust domain '%s' and all servers and node groups beneath it", name, trustDomain)); err != nil {
+			if err := confirmDelete(cmd, fmt.Sprintf("server group '%s' in trust domain '%s' and all servers and node groups beneath it", name, trustDomain)); err != nil {
 				return err
 			}
 
@@ -306,7 +306,7 @@ Examples:
 				))
 		},
 	}
-	addSWAForceFlag(cmd)
+	addForceFlag(cmd)
 	return cmd
 }
 
