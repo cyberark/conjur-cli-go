@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httputil"
+	"net/url"
 	"regexp"
 	"strings"
 )
@@ -14,10 +15,39 @@ const (
 	setCookieHeader = "Set-Cookie"
 )
 
+var (
+	// v1VariablePath matches the v1 single-variable route,
+	// /secrets/{account}/variable/{id}: a set sends the value and a get
+	// returns it.
+	v1VariablePath = regexp.MustCompile(`/secrets/[^/]+/variable/.+$`)
+
+	// v1BatchVariablesPath matches the v1 batch route, GET
+	// /secrets/?variable_ids=... (the SDK sends the trailing "/"), which
+	// returns the values.
+	v1BatchVariablesPath = regexp.MustCompile(`/secrets/?$`)
+
+	// v2BatchSecretsPath matches the V2 batch secrets route, POST /secrets/values
+	// (or /secrets/{account}/values), whose responses carry secret values.
+	v2BatchSecretsPath = regexp.MustCompile(`/secrets/(?:[^/]+/)?values$`)
+)
+
 type dumpTransport struct {
 	roundTripper http.RoundTripper
 	logRequest   func([]byte)
 	logResponse  func([]byte)
+}
+
+// isV1VariableValueURL reports whether u is a v1 route whose request or
+// response carries variable values: the single-variable route, or the batch
+// route with its variable_ids query.
+func isV1VariableValueURL(u *url.URL) bool {
+	if u == nil {
+		return false
+	}
+	if v1VariablePath.MatchString(u.Path) {
+		return true
+	}
+	return v1BatchVariablesPath.MatchString(u.Path) && u.Query().Has("variable_ids")
 }
 
 // redactAuthz purges Authorization headers from a given request,
@@ -146,6 +176,16 @@ func (d *dumpTransport) dumpRequest(req *http.Request) []byte {
 		rx = ".*"
 	}
 
+	// We redact any v1 variable request: a set carries the value
+	if isV1VariableValueURL(req.URL) {
+		rx = ".*"
+	}
+
+	// We redact any static secret request: a create carries the value
+	if strings.Contains(req.URL.Path, "/secrets/static") {
+		rx = ".*"
+	}
+
 	// We redact any request for authorization, regardless of the body content
 	if strings.Contains(req.URL.Path, "/authn") {
 		rx = ".*"
@@ -189,6 +229,25 @@ func (d *dumpTransport) dumpResponse(res *http.Response) []byte {
 	if res.Request != nil &&
 		res.Request.URL != nil &&
 		strings.Contains(res.Request.URL.Path, "/api/swa/") {
+		rx = ".*"
+	}
+
+	// We redact any V2 batch secrets response body: it holds the values
+	if res.Request != nil &&
+		res.Request.URL != nil &&
+		v2BatchSecretsPath.MatchString(res.Request.URL.Path) {
+		rx = ".*"
+	}
+
+	// We redact any v1 variable response body: a get returns the values
+	if res.Request != nil && isV1VariableValueURL(res.Request.URL) {
+		rx = ".*"
+	}
+
+	// We redact any static secret response body: it may echo the value
+	if res.Request != nil &&
+		res.Request.URL != nil &&
+		strings.Contains(res.Request.URL.Path, "/secrets/static") {
 		rx = ".*"
 	}
 

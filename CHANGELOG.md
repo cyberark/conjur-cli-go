@@ -37,16 +37,44 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   annotations, and authn descriptors are added, listed and removed with `authn-descriptor`.
   `delete` asks for confirmation unless `--force` is given. On Self-Hosted the commands are
   hidden and fail with "not supported on Self-Hosted". CNJR-15235
+- `conjur variable get --file <path>` (`-f -` for stdin) reads the variable IDs from a file, one
+  per line, instead of `--id`. CNJR-16443
+- `conjur variable get --status` (SaaS only) prints every variable with its status, value and
+  description instead of failing on the first one that can't be retrieved, as a table or with
+  `--output json|yaml|custom-columns|go-template`. It exits with 2 if some of the variables
+  couldn't be retrieved and with 1 if none could; with the script formats only the result is
+  printed. More than 250 IDs are split into several requests. Variables outside the `data` branch
+  or under `data/dynamic`, which the V2 batch API doesn't take, aren't read: they are listed as not
+  retrieved, so the others are still reported. CNJR-16443
+- `conjur variable create <variable-id>`, `conjur variable show <variable-id>` and
+  `conjur variable permissions list <variable-id>` (SaaS only, V2 static secrets API) create a
+  variable with its MIME type, annotations and permissions, show that metadata, and list who
+  holds a permission on it. They never print the value. CNJR-16443
 
 ### Changed
 - `--output yaml` now uses the same key names and omissions as `--output json` (the `json` struct tags)
   for every command, e.g. `issuer`, `hostfactory hosts create` and `authn-ldap ... show`. Scripts that
   read those YAML keys may see different names. CNJR-15235
+- `conjur variable get` reads through the V2 batch secrets API on SaaS, with the same output and
+  errors as before. `--version` and variables outside the `data` branch or under `data/dynamic`
+  still use the v1 API, as does Self-Hosted. CNJR-16443
+- `conjur variable set` writes through the V2 static secrets API on SaaS, with the same output and
+  errors as before: it reads the variable and replaces it with the new value, keeping its
+  annotations and MIME type. An empty value, a value that isn't valid UTF-8, and variables outside
+  the `data` branch or under `data/dynamic` still use the v1 API, as does Self-Hosted. CNJR-16443
 
 ### Fixed
 - Describe output lists an embedded struct's fields as the object's own (no `Authenticator Base:` heading),
   shows nested maps as dotted keys (`identity.token_app_property=...`) instead of Go's `map[...]`, and
   shows an empty string as `-`. CNJR-15227
+- On the V2 path, `conjur variable get` accepts an ID with one leading `/` (`/data/app/db`) and the
+  same variable written two ways (`data/app/db` and `conjur:variable:data/app/db`), printed once.
+  v1 answered these with 404 and 400. CNJR-16443
+
+### Security
+- `--debug` now redacts variable values: the request body of `conjur variable set` and
+  `conjur variable create`, and the response bodies of `conjur variable get` and
+  `conjur variable show`, on the v1, V2 batch and V2 static secrets APIs. CNJR-16443
 
 ## [9.3.2] - 2026-10-29
 
