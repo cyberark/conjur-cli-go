@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `members list|add|remove` and `annotation delete`. Members are given as `<kind>:<id>`, e.g.
   `host:data/apps/myapp`. On Self-Hosted older than 1.29.0 the commands are hidden and fail with
   "not supported on Self-Hosted older than 1.29.0". CNJR-15229
+- Add `conjur branch` commands to manage branches: `create`, `get`, `list`, `update` and `delete`.
+  `delete` removes everything in the branch and asks for confirmation unless `--force` is given.
+  On Self-Hosted older than 1.29.0 the commands are hidden and fail with "not supported on
+  Self-Hosted older than 1.29.0". CNJR-15243
 
 ## [9.3.2] - 2026-10-29
 
