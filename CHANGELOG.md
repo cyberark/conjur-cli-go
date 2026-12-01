@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   `enable` and `disable` now use the v2 API on Conjur Cloud and v1 on Self-Hosted. On Self-Hosted older
   than 1.29.0 the new commands are hidden and fail with "not supported on Self-Hosted older than 1.29.0".
   CNJR-15227
+- Add `conjur annotation set`, `get`, `list` and `delete` (beta) to manage the annotations on branches, groups
+  and workloads. Group annotations work on Self-Hosted 1.29.0 and later; branch and workload annotations only
+  on Idira Secrets Manager, SaaS. A kind the platform doesn't support fails with a platform error before
+  logging in, and the command is hidden on Self-Hosted older than 1.29.0. CNJR-15237
 
 ### Fixed
 - Describe output lists an embedded struct's fields as the object's own (no `Authenticator Base:` heading),
