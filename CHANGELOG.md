@@ -30,6 +30,18 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Add `conjur safe` commands (beta) to create, get, list, update and delete safes and manage the permissions
   on them. Safes are available only on Idira Secrets Manager, SaaS: on Self-Hosted the command is hidden and
   fails with a platform error before logging in. CNJR-15233
+- Add `conjur workload` commands (`create`, `get`, `list`, `update`, `delete`, and
+  `authn-descriptor add`/`remove`/`list`) to manage workloads on Idira Secrets Manager, SaaS,
+  without writing policy. Workloads are addressed by their fully-qualified `<branch>/<name>` ID.
+  As in the published API, `create` takes a type, subtype and annotations, `update` takes
+  annotations, and authn descriptors are added, listed and removed with `authn-descriptor`.
+  `delete` asks for confirmation unless `--force` is given. On Self-Hosted the commands are
+  hidden and fail with "not supported on Self-Hosted". CNJR-15235
+
+### Changed
+- `--output yaml` now uses the same key names and omissions as `--output json` (the `json` struct tags)
+  for every command, e.g. `issuer`, `hostfactory hosts create` and `authn-ldap ... show`. Scripts that
+  read those YAML keys may see different names. CNJR-15235
 
 ### Fixed
 - Describe output lists an embedded struct's fields as the object's own (no `Authenticator Base:` heading),
