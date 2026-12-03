@@ -173,6 +173,16 @@ func walkTop(rv reflect.Value) (fields []DescribeField, groups []DescribeGroup, 
 		if skip {
 			continue
 		}
+		if embedded, ok := promotedStruct(sf, rv.Field(i)); ok {
+			if embedded.IsValid() {
+				f, g, tbs, w := walkTop(embedded)
+				fields = append(fields, f...)
+				groups = append(groups, g...)
+				tables = append(tables, tbs...)
+				warnings = append(warnings, w...)
+			}
+			continue
+		}
 		field, group, tbs, w := describeTopField(label, rv.Field(i))
 		if field != nil {
 			fields = append(fields, *field)
@@ -184,6 +194,24 @@ func walkTop(rv reflect.Value) (fields []DescribeField, groups []DescribeGroup, 
 		warnings = append(warnings, w...)
 	}
 	return fields, groups, tables, warnings
+}
+
+// promotedStruct reports whether sf is an embedded struct whose fields, as
+// in encoding/json, count as the outer struct's own (e.g. an API response
+// type embedding the request type it extends) rather than as a group of
+// their own, and returns that struct. It's invalid for a nil embedded
+// pointer, which JSON leaves out and so is shown as nothing.
+func promotedStruct(sf reflect.StructField, fv reflect.Value) (reflect.Value, bool) {
+	if !sf.Anonymous || strings.Split(sf.Tag.Get("json"), ",")[0] != "" {
+		return reflect.Value{}, false
+	}
+	if fv.Kind() == reflect.Ptr {
+		if fv.Type().Elem().Kind() != reflect.Struct {
+			return reflect.Value{}, false
+		}
+		return fv.Elem(), true
+	}
+	return fv, fv.Kind() == reflect.Struct
 }
 
 // unwrapInterface dereferences fv one level if it's an interface value —
@@ -203,6 +231,8 @@ func unwrapInterface(v reflect.Value) reflect.Value {
 // directly as a single string — a *time.Time/time.Time, a nil pointer, a
 // Stringer/TextMarshaler, or a plain scalar — and if so, that string. ok
 // is false for struct/slice/array/map values that need further walking.
+// A nil pointer or an empty string is "-", so a field with no value still
+// reads as one.
 func leafValue(fv reflect.Value) (value string, ok bool) {
 	fv = unwrapInterface(fv)
 	if !fv.IsValid() {
@@ -236,6 +266,11 @@ func leafValue(fv reflect.Value) (value string, ok bool) {
 	switch fv.Kind() {
 	case reflect.Struct, reflect.Slice, reflect.Array, reflect.Map:
 		return "", false
+	case reflect.String:
+		if fv.Len() == 0 {
+			return "-", true
+		}
+		return fv.String(), true
 	default:
 		return fmt.Sprintf("%v", fv.Interface()), true
 	}
@@ -466,6 +501,7 @@ func buildTable(label string, fv reflect.Value) (tbl *DescribeTable, ok bool) {
 // comma-joined string: each slice element via leafValue, or each map
 // entry as "key=value" sorted by key — matching the original
 // hand-written joinOrDash/formatStringMap helpers this builder replaces.
+// Nested values are rendered by mapEntries and collectionItem.
 func joinScalarCollection(fv reflect.Value) string {
 	switch fv.Kind() {
 	case reflect.Slice, reflect.Array:
@@ -474,34 +510,51 @@ func joinScalarCollection(fv reflect.Value) string {
 		}
 		parts := make([]string, fv.Len())
 		for i := 0; i < fv.Len(); i++ {
-			v, ok := leafValue(fv.Index(i))
-			if !ok {
-				v = fmt.Sprintf("%v", fv.Index(i).Interface())
-			}
-			parts[i] = v
+			parts[i] = collectionItem(fv.Index(i))
 		}
 		return joinOrDash(parts)
 	case reflect.Map:
 		if fv.Len() == 0 {
 			return "-"
 		}
-		keys := make([]string, 0, fv.Len())
-		for _, k := range fv.MapKeys() {
-			keys = append(keys, k.String())
-		}
-		sort.Strings(keys)
-		parts := make([]string, len(keys))
-		for i, k := range keys {
-			ev := fv.MapIndex(reflect.ValueOf(k))
-			v, ok := leafValue(ev)
-			if !ok {
-				v = fmt.Sprintf("%v", ev.Interface())
-			}
-			parts[i] = fmt.Sprintf("%s=%s", k, v)
-		}
-		return joinOrDash(parts)
+		return joinOrDash(mapEntries("", fv))
 	}
 	return "-"
+}
+
+// mapEntries renders m's entries as "key=value", sorted by key. A nested
+// map's entries follow in place under dotted keys
+// (identity.token_app_property=...), so data like an authenticator's
+// configuration reads as its keys and values, not in Go's map[...] syntax.
+func mapEntries(prefix string, m reflect.Value) []string {
+	keys := make([]string, 0, m.Len())
+	for _, k := range m.MapKeys() {
+		keys = append(keys, k.String())
+	}
+	sort.Strings(keys)
+	parts := make([]string, 0, len(keys))
+	for _, k := range keys {
+		ev := unwrapInterface(m.MapIndex(reflect.ValueOf(k)))
+		if ev.Kind() == reflect.Map && ev.Len() > 0 {
+			parts = append(parts, mapEntries(prefix+k+".", ev)...)
+			continue
+		}
+		parts = append(parts, fmt.Sprintf("%s%s=%s", prefix, k, collectionItem(ev)))
+	}
+	return parts
+}
+
+// collectionItem renders one element of a joined collection: a leaf via
+// leafValue, anything else (e.g. a list inside a map) as compact JSON, as
+// plain.go's stringifyPlainValue does.
+func collectionItem(v reflect.Value) string {
+	if s, ok := leafValue(v); ok {
+		return s
+	}
+	if b, err := json.Marshal(v.Interface()); err == nil {
+		return string(b)
+	}
+	return fmt.Sprintf("%v", v.Interface())
 }
 
 // joinOrDash joins parts with ", ", or "-" if parts is empty — the shared

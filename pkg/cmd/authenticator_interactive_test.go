@@ -16,12 +16,13 @@ func TestAuthenticatorCmdInteractivePrompting(t *testing.T) {
 
 			mockClient := mockAuthenticatorClient{
 				t: t,
-				enableAuthenticator: func(t *testing.T, authenticatorType string, serviceID string, enabled bool) error {
+				setAuthenticatorEnabled: func(t *testing.T, id string, enabled bool) error {
 					return errors.New("stop before output rendering")
 				},
 			}
 			cmd := newAuthenticatorCommand(
 				func(cmd *cobra.Command) (authenticatorClient, error) { return mockClient, nil },
+				func(cmd *cobra.Command) (authenticatorV2Client, error) { return &mockAuthenticatorV2Client{}, nil },
 			)
 
 			_, stderr, err := executeCommandForTest(t, cmd, "authenticator", subcommand, "--interactive")
@@ -35,6 +36,7 @@ func TestAuthenticatorCmdInteractivePrompting(t *testing.T) {
 			mockClient := mockAuthenticatorClient{t: t}
 			cmd := newAuthenticatorCommand(
 				func(cmd *cobra.Command) (authenticatorClient, error) { return mockClient, nil },
+				func(cmd *cobra.Command) (authenticatorV2Client, error) { return &mockAuthenticatorV2Client{}, nil },
 			)
 
 			_, stderr, err := executeCommandForTest(t, cmd, "authenticator", subcommand, "--interactive")

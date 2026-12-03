@@ -90,6 +90,9 @@ func (f *fakeConjurClient) PublicKeys(kind string, identifier string) ([]byte, e
 func (f *fakeConjurClient) EnableAuthenticator(authenticatorType string, serviceID string, enabled bool) error {
 	return nil
 }
+func (f *fakeConjurClient) SetAuthenticatorEnabled(id string, enabled bool) error {
+	return nil
+}
 func (f *fakeConjurClient) Issuer(issuerID string) (issuer conjurapi.Issuer, err error) {
 	return conjurapi.Issuer{}, nil
 }

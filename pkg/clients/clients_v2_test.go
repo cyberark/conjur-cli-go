@@ -18,9 +18,9 @@ type stubNonConjurClient struct{}
 func (stubNonConjurClient) Login(login string, password string) ([]byte, error) { return nil, nil }
 func (stubNonConjurClient) GetConfig() conjurapi.Config                         { return conjurapi.Config{} }
 func (stubNonConjurClient) GetAuthenticator() conjurapi.Authenticator           { return nil }
-func (stubNonConjurClient) WhoAmI() ([]byte, error)                            { return nil, nil }
-func (stubNonConjurClient) RotateUserAPIKey(userID string) ([]byte, error)     { return nil, nil }
-func (stubNonConjurClient) RotateCurrentUserAPIKey() ([]byte, error)          { return nil, nil }
+func (stubNonConjurClient) WhoAmI() ([]byte, error)                             { return nil, nil }
+func (stubNonConjurClient) RotateUserAPIKey(userID string) ([]byte, error)      { return nil, nil }
+func (stubNonConjurClient) RotateCurrentUserAPIKey() ([]byte, error)            { return nil, nil }
 func (stubNonConjurClient) ChangeCurrentUserPassword(newPassword string) ([]byte, error) {
 	return nil, nil
 }
@@ -63,10 +63,10 @@ func (stubNonConjurClient) PermittedRoles(resourceID, privilege string) ([]strin
 	return nil, nil
 }
 func (stubNonConjurClient) ListOidcProviders() ([]conjurapi.OidcProvider, error) { return nil, nil }
-func (stubNonConjurClient) RefreshToken() error                                 { return nil }
-func (stubNonConjurClient) ForceRefreshToken() error                            { return nil }
-func (stubNonConjurClient) GetHttpClient() *http.Client                        { return nil }
-func (stubNonConjurClient) RoleExists(roleID string) (bool, error)             { return false, nil }
+func (stubNonConjurClient) RefreshToken() error                                  { return nil }
+func (stubNonConjurClient) ForceRefreshToken() error                             { return nil }
+func (stubNonConjurClient) GetHttpClient() *http.Client                          { return nil }
+func (stubNonConjurClient) RoleExists(roleID string) (bool, error)               { return false, nil }
 func (stubNonConjurClient) Role(roleID string) (role map[string]interface{}, err error) {
 	return nil, nil
 }
@@ -87,6 +87,9 @@ func (stubNonConjurClient) PublicKeys(kind string, identifier string) ([]byte, e
 	return nil, nil
 }
 func (stubNonConjurClient) EnableAuthenticator(authenticatorType string, serviceID string, enabled bool) error {
+	return nil
+}
+func (stubNonConjurClient) SetAuthenticatorEnabled(id string, enabled bool) error {
 	return nil
 }
 
@@ -114,7 +117,7 @@ func (stubNonConjurClient) LdapDeleteUserMapping(serviceID, username string) err
 func (stubNonConjurClient) Issuer(issuerID string) (issuer conjurapi.Issuer, err error) {
 	return conjurapi.Issuer{}, nil
 }
-func (stubNonConjurClient) Issuers() (issuers []conjurapi.Issuer, err error) { return nil, nil }
+func (stubNonConjurClient) Issuers() (issuers []conjurapi.Issuer, err error)     { return nil, nil }
 func (stubNonConjurClient) DeleteIssuer(issuerID string, keepSecrets bool) error { return nil }
 func (stubNonConjurClient) CreateIssuer(issuer conjurapi.Issuer) (created conjurapi.Issuer, err error) {
 	return conjurapi.Issuer{}, nil
