@@ -8,6 +8,7 @@
 
   COMMANDS
 
+    annotation [command]                       Manage annotations on a resource (beta)
     authenticate [--flags]                     Obtain an access token for the currently logged-in user
     authenticator [command]                    Manage Idira Secrets Manager authenticators
     authn-ldap [command] [--flags]             Manage LDAP authentication group and user mappings
