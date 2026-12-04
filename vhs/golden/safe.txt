@@ -1,0 +1,56 @@
+> conjur safe --help
+
+  Manage safes (beta)
+
+  Create, get, list, update and delete safes, and manage the permissions on
+  them.
+
+  These commands are in beta. Their flags and output may change in a later
+  release. They are available only on Idira Secrets Manager, SaaS.
+
+  A safe is identified by <type>/<name>, for example managed/MySafe. The name
+  may contain slashes.
+
+  Examples:
+
+  - conjur safe create managed/MySafe --data '{"description": "Team safe"}'
+  - conjur safe get managed/MySafe
+  - conjur safe list --type managed
+  - conjur safe delete managed/MySafe
+  - conjur safe permissions add managed/MySafe -r group:data/team/devs -p read,execute
+
+  USAGE
+
+    conjur safe [command] [--flags]
+
+  COMMANDS
+
+    create <safe-id> [--flags]  Create a safe (beta)
+    delete <safe-id> [--flags]  Delete a safe (beta)
+    get <safe-id>               Get a safe (beta)
+    list [--flags]              List safes (beta)
+    permissions [command]       Manage the permissions on a safe (beta)
+    update <safe-id> [--flags]  Update a safe's fields (beta)
+
+  FLAGS
+
+    --columns                   Shorthand for --output custom-columns=...; comma-separated field
+ names read from each result's top-level JSON keys, e.g. --columns=id,kind. For nested paths, us
+e --output custom-columns=NAME:.path
+    -d --debug                  Debug logging enabled
+    -h --help                   Help for safe
+    --interactive               Shorthand for --output interactive
+    --json                      Shorthand for --output json
+    -o --output                 Output format: json, yaml, plain, table, interactive, custom-col
+umns=..., go-template=...
+    --plain                     Shorthand for --output plain
+    --table                     Shorthand for --output table
+    --template                  Shorthand for --output go-template=...
+    --timeout                   Http timeout duration, between 1s and 10m (1m0s)
+    --yaml                      Shorthand for --output yaml
+
+>
+
+
+
+
