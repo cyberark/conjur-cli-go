@@ -24,6 +24,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   and workloads. Group annotations work on Self-Hosted 1.29.0 and later; branch and workload annotations only
   on Idira Secrets Manager, SaaS. A kind the platform doesn't support fails with a platform error before
   logging in, and the command is hidden on Self-Hosted older than 1.29.0. CNJR-15237
+- Add `conjur permission grant`, `revoke` and `list` (beta) to manage the permissions on branches, groups,
+  safes and workloads. Permissions are available only on Idira Secrets Manager, SaaS: on Self-Hosted the
+  command is hidden and fails with a platform error before logging in. CNJR-15239
 
 ### Fixed
 - Describe output lists an embedded struct's fields as the object's own (no `Authenticator Base:` heading),

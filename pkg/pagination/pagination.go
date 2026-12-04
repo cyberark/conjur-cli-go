@@ -24,6 +24,11 @@ const (
 	DefaultConcurrency = 3
 
 	pageSizeEnvVar = "CONJUR_LIST_PAGE_SIZE"
+
+	// limitUsage and offsetUsage are the --limit and --offset help, shared by
+	// AddListFlags and AddListFlagsKeepingOutputShorthand.
+	limitUsage  = "Sets the maximum number of returned items. -1 means unlimited. Results above the server's per-request limit are fetched automatically in multiple requests. If omitted, defaults to 10000."
+	offsetUsage = "Skips the specified number of items from the first item of a zero-based array"
 )
 
 // PageFetcher fetches a single page of items at the given offset/limit and
@@ -145,8 +150,16 @@ func ResolvePageSize(cmd *cobra.Command, defaultPageSize int) (int, error) {
 // explicit --limit sets the hard cap, otherwise an implicit 10x-page-size
 // cap applies.
 func AddListFlags(cmd *cobra.Command) {
-	cmd.Flags().IntP("limit", "l", 0, "Sets the maximum number of returned items. -1 means unlimited. Results above the server's per-request limit are fetched automatically in multiple requests. If omitted, defaults to 10000.")
-	cmd.Flags().IntP("offset", "o", 0, "Skips the specified number of items from the first item of a zero-based array")
+	cmd.Flags().IntP("limit", "l", 0, limitUsage)
+	cmd.Flags().IntP("offset", "o", 0, offsetUsage)
+	AddPageSizeFlag(cmd, DefaultPageSize)
+}
+
+// AddListFlagsKeepingOutputShorthand is AddListFlags without the -o shorthand
+// for --offset, for commands where -o keeps its global meaning, --output.
+func AddListFlagsKeepingOutputShorthand(cmd *cobra.Command) {
+	cmd.Flags().IntP("limit", "l", 0, limitUsage)
+	cmd.Flags().Int("offset", 0, offsetUsage)
 	AddPageSizeFlag(cmd, DefaultPageSize)
 }
 

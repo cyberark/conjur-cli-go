@@ -1,0 +1,57 @@
+> conjur permission --help
+
+  Manage permissions on a resource (beta)
+
+  Grant, revoke and list the permissions a role holds on a branch, group,
+  safe or workload. A safe's resource id is <type>/<name>, for example
+  managed/MySafe.
+
+  These commands use the beta v2 permissions API. Their flags and output may
+  change in a later release. They are available only on Idira Secrets Manager,
+  SaaS.
+
+  Supported kinds: branch, group, safe, workload
+
+  Examples:
+
+  - conjur permission grant data/team -k branch -r group:data/team/devs -p read,update
+  - conjur permission revoke data/team -k branch -r group:data/team/devs
+  - conjur permission list data/team -k branch
+  - conjur permission list managed/MySafe -k safe
+
+  USAGE
+
+    conjur permission [command] [--flags]
+
+  COMMANDS
+
+    grant <resource-id> [--flags]   Grant a role privileges on a resource (beta)
+    list <resource-id> [--flags]    List the permissions on a resource (beta)
+    revoke <resource-id> [--flags]  Revoke a role's permission on a resource (beta)
+
+  FLAGS
+
+    --columns                       Shorthand for --output custom-columns=...; comma-separated f
+ield names read from each result's top-level JSON keys, e.g. --columns=id,kind. For nested paths
+, use --output custom-columns=NAME:.path
+    -d --debug                      Debug logging enabled
+    -h --help                       Help for permission
+    --interactive                   Shorthand for --output interactive
+    --json                          Shorthand for --output json
+    -o --output                     Output format: json, yaml, plain, table, interactive, custom
+-columns=..., go-template=...
+    --plain                         Shorthand for --output plain
+    --table                         Shorthand for --output table
+    --template                      Shorthand for --output go-template=...
+    --timeout                       Http timeout duration, between 1s and 10m (1m0s)
+    --yaml                          Shorthand for --output yaml
+
+>
+
+
+
+
+
+
+
+

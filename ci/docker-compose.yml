@@ -76,9 +76,6 @@ services:
         - CONJUR_APPLIANCE_URL=$INFRAPOOL_CONJUR_APPLIANCE_URL
         - IDENTITY_USERNAME_CLOUD=$INFRAPOOL_IDENTITY_USERNAME_CLOUD
         - IDENTITY_PASSWORD_CLOUD=$IDENTITY_PASSWORD_CLOUD
-        # The golden files show the V2 commands, which SDK 0.20.0 hides until
-        # they're released. pkg/cmd's TestMain does the same for unit tests.
-        - CONJUR_ENABLE_UNRELEASED_V2=true
 
   keycloak:
     build:

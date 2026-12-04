@@ -342,6 +342,21 @@ func newListFlagsTestCmd() *cobra.Command {
 	return cmd
 }
 
+func TestAddListFlags_OffsetShorthand(t *testing.T) {
+	withShorthand := newListFlagsTestCmd()
+	assert.Equal(t, "o", withShorthand.Flags().Lookup("offset").Shorthand)
+
+	without := &cobra.Command{Use: "test"}
+	AddListFlagsKeepingOutputShorthand(without)
+	assert.Empty(t, without.Flags().Lookup("offset").Shorthand)
+	assert.Nil(t, without.Flags().ShorthandLookup("o"))
+
+	require.NoError(t, without.ParseFlags([]string{"--offset", "3", "--limit", "2"}))
+	offset, err := without.Flags().GetInt("offset")
+	require.NoError(t, err)
+	assert.Equal(t, 3, offset)
+}
+
 func TestFetchAll_DefaultCapAndTruncationFlag(t *testing.T) {
 	cmd := newListFlagsTestCmd()
 	// --page-size 2 keeps the implicit 10x cap at 20 items (10 pages)
