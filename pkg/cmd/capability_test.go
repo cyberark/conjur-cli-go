@@ -43,12 +43,11 @@ func TestCapabilityAvailable(t *testing.T) {
 		})
 	}
 
-	// TestMain enables the unreleased V2 APIs; without it the SDK refuses them
-	// until they're released, so their commands are hidden.
-	t.Run("unreleased V2 API without the override", func(t *testing.T) {
-		t.Setenv(contract.UnreleasedOverrideEnvVar, "")
-		assert.False(t, capabilityAvailable(saas, contract.CapabilityGroupsV2))
-		assert.False(t, capabilityAvailable(saas, contract.CapabilityAuthenticatorsV2))
-		assert.True(t, capabilityAvailable(saas, contract.CapabilitySWAManagement), "released APIs stay available")
+	// conjur-api-go v0.22.0 releases every V2 API, so their commands show on
+	// SaaS without CONJUR_ENABLE_UNRELEASED_V2.
+	t.Run("V2 APIs are available on SaaS", func(t *testing.T) {
+		assert.True(t, capabilityAvailable(saas, contract.CapabilityGroupsV2))
+		assert.True(t, capabilityAvailable(saas, contract.CapabilityAuthenticatorsV2))
+		assert.True(t, capabilityAvailable(saas, contract.CapabilitySWAManagement))
 	})
 }

@@ -19,9 +19,11 @@ var capabilityConfig = func() (conjurapi.Config, error) {
 // names cmd and gives the SDK's reason, the same one the SDK would return at
 // request time, followed by hint if it isn't empty: what to do instead, such
 // as "On Self-Hosted, define hosts in policy with 'conjur policy load'". Like
-// capabilityAvailable, it decides from the profile alone, and a Self-Hosted
-// profile without a cached server version is let through, so the user isn't
-// asked to log in for a request the server would refuse.
+// capabilityAvailable, it decides from the profile alone. A Self-Hosted
+// profile without a cached server version is let through for a capability
+// that depends on the server version, since its availability is unknown; a
+// SaaS-only capability is refused on any Self-Hosted profile, cached version
+// or not.
 func requireCapability(cmd *cobra.Command, cap contract.Capability, hint string) error {
 	config, err := capabilityConfig()
 	if err != nil {
