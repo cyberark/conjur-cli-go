@@ -31,4 +31,10 @@ vhs/output
 test/wiremock/localhost.crt
 test/wiremock/localhost.key
 test/wiremock/localhost.pfx
+
+# Written by the TLS tests in pkg/cmd and pkg/utils
+pkg/cmd/localhost.crt
+pkg/cmd/localhost.key
+pkg/utils/localhost.crt
+pkg/utils/localhost.key
 .worktrees/

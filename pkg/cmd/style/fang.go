@@ -11,6 +11,13 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// SilentError is implemented by errors a command has already reported in its
+// output, such as a --output json result carrying each item's status, so
+// only the exit code is left to set.
+type SilentError interface {
+	Silent() bool
+}
+
 func huhColorScheme(lightDark lipgloss.LightDarkFunc) fang.ColorScheme {
 	base := lightDark(lipgloss.Black, lipgloss.White)
 	t := GetTheme()(base == lipgloss.Black)
@@ -26,8 +33,13 @@ func huhColorScheme(lightDark lipgloss.LightDarkFunc) fang.ColorScheme {
 }
 
 // errorHandler wraps fang's DefaultErrorHandler, stripping a trailing dot from
-// the error message so that fang's own appended dot doesn't produce "..".
+// the error message so that fang's own appended dot doesn't produce "..". It
+// prints nothing for a SilentError.
 func errorHandler(w io.Writer, styles fang.Styles, err error) {
+	var silent SilentError
+	if errors.As(err, &silent) && silent.Silent() {
+		return
+	}
 	msg := strings.TrimRight(err.Error(), ".")
 	if msg != err.Error() {
 		err = errors.New(msg)

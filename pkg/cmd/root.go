@@ -15,6 +15,15 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// exitCodeError is an error the CLI exits with code for, rather than 1. A
+// silent one isn't printed: the command has already reported it in its
+// output.
+type exitCodeError struct {
+	code   int
+	err    error
+	silent bool
+}
+
 func newRootCommand() *cobra.Command {
 	disableCompletion := false
 	config := clients.LoadConfigOrDefault()
@@ -86,8 +95,22 @@ func Execute() {
 			rootCmd.PrintErrln(
 				"Your request has timed out. If your operation is expected to be long-running, please consider increasing the HTTP timeout. For details, please refer to the command help.")
 		}
-		os.Exit(1)
+		os.Exit(exitCode(err))
 	}
+}
+
+func (e *exitCodeError) Error() string { return e.err.Error() }
+func (e *exitCodeError) Unwrap() error { return e.err }
+func (e *exitCodeError) Silent() bool  { return e.silent }
+
+// exitCode returns the code the CLI exits with on err: 1, unless err is an
+// exitCodeError.
+func exitCode(err error) int {
+	var e *exitCodeError
+	if errors.As(err, &e) {
+		return e.code
+	}
+	return 1
 }
 
 var rootCmd = newRootCommand()

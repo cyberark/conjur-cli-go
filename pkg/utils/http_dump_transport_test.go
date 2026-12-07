@@ -58,6 +58,40 @@ func TestDumpTransport(t *testing.T) {
 			},
 		},
 		{
+			description: "Request body is redacted on v1 variable set requests",
+			path:        "/api/secrets/conjur/variable/data%2Fapp%2Fdb",
+			body:        "s3cr3t-value",
+			assert: func(t *testing.T, req *http.Request, dump string) {
+				assert.Contains(t, dump, redactedString)
+				assert.NotContains(t, dump, "s3cr3t-value")
+
+				reqBody, err := io.ReadAll(req.Body)
+				assert.Nil(t, err)
+				assert.Equal(t, "s3cr3t-value", string(reqBody))
+			},
+		},
+		{
+			description: "Request body is redacted on static secret requests",
+			path:        "/api/secrets/static",
+			body:        `{"branch":"/data/app","name":"db","value":"s3cr3t-value"}`,
+			assert: func(t *testing.T, req *http.Request, dump string) {
+				assert.Contains(t, dump, redactedString)
+				assert.NotContains(t, dump, "s3cr3t-value")
+
+				reqBody, err := io.ReadAll(req.Body)
+				assert.Nil(t, err)
+				assert.Contains(t, string(reqBody), "s3cr3t-value")
+			},
+		},
+		{
+			description: "Request body is maintained on other secrets requests",
+			path:        "/api/secrets/conjur/variablex",
+			body:        "some-body",
+			assert: func(t *testing.T, req *http.Request, dump string) {
+				assert.Contains(t, dump, "some-body")
+			},
+		},
+		{
 			description: "Request body is redacted on issuer request with the data key",
 			path:        "/issuers/create",
 			body:        `{ "data": { "secret_access_key": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY" } }`,
@@ -142,6 +176,7 @@ func TestDumpTransport(t *testing.T) {
 		description string
 		body        string
 		path        string
+		query       string
 		assert      func(t *testing.T, res *http.Response, dump string)
 	}{
 		{
@@ -216,6 +251,86 @@ func TestDumpTransport(t *testing.T) {
 			},
 		},
 		{
+			description: "Body is redacted on static secret responses",
+			path:        "/api/secrets/static/data/app/db",
+			body:        `{"branch":"/data/app","name":"db","value":"s3cr3t-value"}`,
+			assert: func(t *testing.T, res *http.Response, dump string) {
+				assert.Contains(t, dump, redactedString)
+				assert.NotContains(t, dump, "s3cr3t-value")
+			},
+		},
+		{
+			description: "Body is redacted on v1 variable get responses",
+			path:        "/api/secrets/conjur/variable/data/app/db",
+			body:        "s3cr3t-value",
+			assert: func(t *testing.T, res *http.Response, dump string) {
+				assert.Contains(t, dump, redactedString)
+				assert.NotContains(t, dump, "s3cr3t-value")
+
+				body, err := io.ReadAll(res.Body)
+				assert.Nil(t, err)
+				assert.Equal(t, "s3cr3t-value", string(body))
+			},
+		},
+		{
+			description: "Body is redacted on v1 batch variable responses",
+			path:        "/api/secrets",
+			query:       "variable_ids=conjur%3Avariable%3Adata%2Fapp%2Fdb",
+			body:        `{"conjur:variable:data/app/db":"s3cr3t-value"}`,
+			assert: func(t *testing.T, res *http.Response, dump string) {
+				assert.Contains(t, dump, redactedString)
+				assert.NotContains(t, dump, "s3cr3t-value")
+			},
+		},
+		{
+			description: "Body is redacted on v1 batch variable responses with a trailing slash",
+			path:        "/api/secrets/",
+			query:       "variable_ids=conjur%3Avariable%3Adata%2Fapp%2Fdb",
+			body:        `{"conjur:variable:data/app/db":"czNjcjN0LXZhbHVl"}`,
+			assert: func(t *testing.T, res *http.Response, dump string) {
+				assert.Contains(t, dump, redactedString)
+				assert.NotContains(t, dump, "czNjcjN0LXZhbHVl")
+			},
+		},
+		{
+			description: "Body is maintained on /secrets responses without variable_ids",
+			path:        "/api/secrets/",
+			body:        `{"secrets":[{"id":"data/app/db"}]}`,
+			assert: func(t *testing.T, res *http.Response, dump string) {
+				assert.Contains(t, dump, `{"secrets":[{"id":"data/app/db"}]}`)
+			},
+		},
+		{
+			description: "Body is maintained on other responses ending in /secrets",
+			path:        "/api/safes/managed/app/secrets",
+			body:        `{"secrets":[{"name":"db"}]}`,
+			assert: func(t *testing.T, res *http.Response, dump string) {
+				assert.Contains(t, dump, `{"secrets":[{"name":"db"}]}`)
+			},
+		},
+		{
+			description: "Body is redacted on V2 batch secrets responses",
+			path:        "/api/secrets/values",
+			body:        `{"secrets":[{"id":"data/x","value":"s3cr3t-value","status":200}]}`,
+			assert: func(t *testing.T, res *http.Response, dump string) {
+				assert.Contains(t, dump, redactedString)
+				assert.NotContains(t, dump, "s3cr3t-value")
+
+				body, err := io.ReadAll(res.Body)
+				assert.Nil(t, err)
+				assert.Contains(t, string(body), "s3cr3t-value")
+			},
+		},
+		{
+			description: "Body is redacted on V2 batch secrets responses with an account",
+			path:        "/secrets/myaccount/values",
+			body:        `{"secrets":[{"id":"data/x","value":"s3cr3t-value","status":200}]}`,
+			assert: func(t *testing.T, res *http.Response, dump string) {
+				assert.Contains(t, dump, redactedString)
+				assert.NotContains(t, dump, "s3cr3t-value")
+			},
+		},
+		{
 			description: "Body is maintained otherwise",
 			body:        "some-body",
 			assert: func(t *testing.T, res *http.Response, dump string) {
@@ -228,7 +343,7 @@ func TestDumpTransport(t *testing.T) {
 		t.Run(tc.description, func(t *testing.T) {
 			resp := http.Response{
 				Body:    io.NopCloser(bytes.NewBufferString(tc.body)),
-				Request: &http.Request{URL: &url.URL{Path: tc.path}},
+				Request: &http.Request{URL: &url.URL{Path: tc.path, RawQuery: tc.query}},
 			}
 
 			dump := NewDumpTransport(nil, nil).dumpResponse(&resp)

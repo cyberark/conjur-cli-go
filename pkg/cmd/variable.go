@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/cyberark/conjur-api-go/conjurapi"
+	"github.com/cyberark/conjur-api-go/conjurapi/contract"
 	"github.com/cyberark/conjur-cli-go/pkg/clients"
 	"github.com/cyberark/conjur-cli-go/pkg/output"
 	"github.com/spf13/cobra"
@@ -39,6 +41,8 @@ func newVariableCmd(
 	// the version of the latest value and can not provide a good default if
 	// this flag is an integer. Use a string to provide a default of "".
 	variableGetCmd.Flags().StringP("version", "v", "", "Specify the desired version of a single variable value")
+	variableGetCmd.Flags().StringP("file", "f", "", "Read the variable IDs from a file, one per line. Use \"-\" to read from stdin")
+	variableGetCmd.Flags().Bool("status", false, "Print every variable with its status instead of failing on the first one that can't be retrieved (SaaS only)")
 
 	variableSetCmd.Flags().StringP("id", "i", "", "(Required) Provide variable identifier")
 	variableSetCmd.Flags().StringP("value", "v", "", "Set the value of the specified variable")
@@ -60,12 +64,34 @@ type variableSetClient interface {
 type variableGetClientFactoryFunc func(*cobra.Command) (variableGetClient, error)
 type variableSetClientFactoryFunc func(*cobra.Command) (variableSetClient, error)
 
+// variableGetClientFactory returns the "variable get" client: batches go
+// through the V2 batch API where the backend has it, everything else through
+// v1. See variableGetClientFor.
 func variableGetClientFactory(cmd *cobra.Command) (variableGetClient, error) {
-	return clients.AuthenticatedConjurClientForCommand(cmd)
+	client, err := clients.AuthenticatedConjurClientForCommand(cmd)
+	if err != nil {
+		return nil, err
+	}
+	concrete, ok := client.(*conjurapi.Client)
+	if !ok {
+		return client, nil
+	}
+	return variableGetClientFor(client.GetConfig(), client, concrete.V2()), nil
 }
 
+// variableSetClientFactory returns the "variable set" client: values go
+// through the V2 static secret API where the backend has it, everything else
+// through v1. See variableSetClientFor.
 func variableSetClientFactory(cmd *cobra.Command) (variableSetClient, error) {
-	return clients.AuthenticatedConjurClientForCommand(cmd)
+	client, err := clients.AuthenticatedConjurClientForCommand(cmd)
+	if err != nil {
+		return nil, err
+	}
+	concrete, ok := client.(*conjurapi.Client)
+	if !ok {
+		return client, nil
+	}
+	return variableSetClientFor(client.GetConfig(), client, concrete.V2()), nil
 }
 
 func printMultilineResults(cmd *cobra.Command, secrets map[string][]byte) error {
@@ -102,28 +128,47 @@ func newVariableGetCmd(clientFactory variableGetClientFactoryFunc) *cobra.Comman
 	return &cobra.Command{
 		Use:   "get",
 		Short: "Get the value of one or more Idira Secrets Manager variables",
-		Long: `Get the value of one or more Idira Secrets Manager variables.
+		Long: fmt.Sprintf(`Get the value of one or more Idira Secrets Manager variables.
+
+Give the variable IDs with --id, comma-separated, or with --file, one per
+line; --file - reads them from stdin. With several IDs it prints a JSON
+object of each ID and its value, and fails if any of them can't be
+retrieved.
+
+--status (SaaS only) prints every variable with its status, value and
+description instead, so a variable that can't be retrieved doesn't stop the
+others. It reads up to %d variables per request, and exits with 2 if some of
+them couldn't be retrieved and with 1 if none could. With --output json,
+yaml, custom-columns or go-template, only the result is printed, not that
+error. Variables outside the data branch or under data/dynamic/ aren't read:
+they are listed after the others as not retrieved; get them without --status.
 
 Examples:
 - conjur variable get -i secret
 - conjur variable get -i secret,secret2
 - conjur variable get -i secret -v 1
-		`,
+- conjur variable get -f variable-ids.txt
+- conjur variable get -i secret,secret2 --status
+- conjur variable get -f - --status --output json < variable-ids.txt
+		`, conjurapi.MaxSecretsInSingleBatch),
 
-		PreRunE: requireFlagsAfterPrompt("id"),
+		PreRunE: requireVariableIDs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			id, err := cmd.Flags().GetStringSlice("id")
+			uniqueIDs, err := variableGetIDs(cmd)
 			if err != nil {
 				return err
 			}
-			// Remove Duplicates
-			uniqueIDs := make([]string, 0, len(id))
-			idSet := make(map[string]struct{})
-			for _, variableID := range id {
-				if _, exists := idSet[variableID]; !exists {
-					idSet[variableID] = struct{}{}
-					uniqueIDs = append(uniqueIDs, variableID)
-				}
+
+			versionStr, err := cmd.Flags().GetString("version")
+			if err != nil {
+				return err
+			}
+			status, err := cmd.Flags().GetBool("status")
+			if err != nil {
+				return err
+			}
+			if status && versionStr != "" {
+				return fmt.Errorf("version can not be used with --status")
 			}
 
 			singleID := ""
@@ -135,9 +180,12 @@ Examples:
 				return err
 			}
 
-			versionStr, err := cmd.Flags().GetString("version")
-			if err != nil {
-				return err
+			if status {
+				batcher, ok := client.(variableV2Batcher)
+				if !ok {
+					return errVariableStatusSelfHosted
+				}
+				return getVariableStatuses(cmd, batcher, variableAccount(client), uniqueIDs)
 			}
 
 			data := map[string][]byte{}
@@ -257,5 +305,7 @@ Examples:
 
 func init() {
 	variableCmd := newVariableCmd(variableGetClientFactory, variableSetClientFactory)
+	hidden := !capabilityAvailable(clients.LoadConfigOrDefault(), contract.CapabilityStaticSecretV2)
+	addVariableStaticCommands(variableCmd, variableStaticClientFactory, hidden)
 	rootCmd.AddCommand(variableCmd)
 }
