@@ -27,6 +27,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
 - Add `conjur permission grant`, `revoke` and `list` (beta) to manage the permissions on branches, groups,
   safes and workloads. Permissions are available only on Idira Secrets Manager, SaaS: on Self-Hosted the
   command is hidden and fails with a platform error before logging in. CNJR-15239
+- Add `conjur safe` commands (beta) to create, get, list, update and delete safes and manage the permissions
+  on them. Safes are available only on Idira Secrets Manager, SaaS: on Self-Hosted the command is hidden and
+  fails with a platform error before logging in. CNJR-15233
 
 ### Fixed
 - Describe output lists an embedded struct's fields as the object's own (no `Authenticator Base:` heading),
