@@ -49,6 +49,15 @@ func TestDumpTransport(t *testing.T) {
 			},
 		},
 		{
+			description: "Issuer request is redacted even when the issuer id contains workloads",
+			path:        "/issuers/conjur/workloads-aws",
+			body:        `{ "data": { "secret_access_key": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY" } }`,
+			assert: func(t *testing.T, req *http.Request, dump string) {
+				assert.Contains(t, dump, redactedString)
+				assert.NotContains(t, dump, `wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY`)
+			},
+		},
+		{
 			description: "Request body is redacted on issuer request with the data key",
 			path:        "/issuers/create",
 			body:        `{ "data": { "secret_access_key": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY" } }`,
@@ -80,6 +89,27 @@ func TestDumpTransport(t *testing.T) {
 				reqBody, err := io.ReadAll(req.Body)
 				assert.Nil(t, err)
 				assert.Equal(t, `{"name":"srv","authentication":{"data":"sensitive-material"}}`, string(reqBody))
+			},
+		},
+		{
+			description: "Request body is redacted on workload requests carrying a value",
+			path:        "/api/workloads/data%2Fapp",
+			body:        `{"authn_descriptors":[{"type":"api_key","data":{"value":"wl-api-key-value"}}]}`,
+			assert: func(t *testing.T, req *http.Request, dump string) {
+				assert.Contains(t, dump, redactedString)
+				assert.NotContains(t, dump, "wl-api-key-value")
+
+				reqBody, err := io.ReadAll(req.Body)
+				assert.Nil(t, err)
+				assert.Contains(t, string(reqBody), "wl-api-key-value")
+			},
+		},
+		{
+			description: "Request body is maintained on workload requests without a value",
+			path:        "/api/workloads",
+			body:        `{"name":"app","authn_descriptors":[{"type":"api_key"}]}`,
+			assert: func(t *testing.T, req *http.Request, dump string) {
+				assert.Contains(t, dump, `{"name":"app","authn_descriptors":[{"type":"api_key"}]}`)
 			},
 		},
 		{
@@ -145,6 +175,44 @@ func TestDumpTransport(t *testing.T) {
 				body, err := io.ReadAll(res.Body)
 				assert.Nil(t, err)
 				assert.Contains(t, string(body), "sensitive-material")
+			},
+		},
+		{
+			description: "Body is redacted on workload responses carrying a value",
+			path:        "/api/workloads",
+			body:        `{"name":"app","authn_descriptors":[{"type":"api_key","data":{"value": "wl-api-key-value"}}]}`,
+			assert: func(t *testing.T, res *http.Response, dump string) {
+				assert.Contains(t, dump, redactedString)
+				assert.NotContains(t, dump, "wl-api-key-value")
+
+				body, err := io.ReadAll(res.Body)
+				assert.Nil(t, err)
+				assert.Contains(t, string(body), "wl-api-key-value")
+			},
+		},
+		{
+			description: "Body is maintained on workload responses without a value",
+			path:        "/api/workloads/data%2Fapp",
+			body:        `{"name":"app","authn_descriptors":[{"type":"api_key"}]}`,
+			assert: func(t *testing.T, res *http.Response, dump string) {
+				assert.Contains(t, dump, `"authn_descriptors":[{"type":"api_key"}]`)
+			},
+		},
+		{
+			description: "Token is redacted on authn responses whose login contains /workloads",
+			path:        "/authn-jwt/workloads-gh/conjur/host%2Fdata%2Fworkloads%2Fapp/authenticate",
+			body:        `{"protected":"p","payload":"secret-payload","signature":"s"}`,
+			assert: func(t *testing.T, res *http.Response, dump string) {
+				assert.Contains(t, dump, redactedString)
+				assert.NotContains(t, dump, "secret-payload")
+			},
+		},
+		{
+			description: "Token is redacted on authn responses with an unescaped /workloads login",
+			path:        "/authn/conjur/login/host/data/workloads/app",
+			body:        `{"protected":"p","payload":"secret-payload","signature":"s"}`,
+			assert: func(t *testing.T, res *http.Response, dump string) {
+				assert.NotContains(t, dump, "secret-payload")
 			},
 		},
 		{

@@ -98,6 +98,18 @@ func redactBody(rc *io.ReadCloser, contentLen *int64, rx *regexp.Regexp) (restor
 	return
 }
 
+// isWorkloadsPath reports whether a URL path targets the workloads API.
+// It matches on the path prefix only: a substring match would also hit
+// authentication URLs whose login or service id contains "/workloads".
+func isWorkloadsPath(path string) bool {
+	const prefix = "/api/workloads"
+	if !strings.HasPrefix(path, prefix) {
+		return false
+	}
+	rest := path[len(prefix):]
+	return rest == "" || rest[0] == '/'
+}
+
 // dumpRequest logs the contents of a given HTTP request, but first:
 // 1. sanitizes the Authorization header
 // 2. sanitizes the request body if the request is for authentication
@@ -118,6 +130,14 @@ func (d *dumpTransport) dumpRequest(req *http.Request) []byte {
 	// We redact any issuers request with a data key
 	if strings.Contains(req.URL.Path, "/issuers") {
 		rx = `"data":`
+	}
+
+	// We redact any workload request carrying a value: an api_key
+	// descriptor's API key travels in its data. Requests under
+	// /authn-descriptors also match the /authn rule below, which redacts the
+	// whole body
+	if isWorkloadsPath(req.URL.Path) {
+		rx = `"value"\s*:`
 	}
 
 	// We redact any SWA request: server authentication data and other
@@ -152,7 +172,18 @@ func (d *dumpTransport) dumpRequest(req *http.Request) []byte {
 // dumpResponse logs the contents of a given HTTP response, but first
 // sanitizes the response body if it includes a Conjur token.
 func (d *dumpTransport) dumpResponse(res *http.Response) []byte {
-	rx := "{\"protected\":\".*\",\"payload\":\".*\",\"signature\":\".*\"}"
+	tokenRx := "{\"protected\":\".*\",\"payload\":\".*\",\"signature\":\".*\"}"
+	rx := tokenRx
+
+	// We redact any workload response carrying a value: the server returns
+	// an api_key descriptor's API key in its data on create and update
+	if res.Request != nil &&
+		res.Request.URL != nil &&
+		isWorkloadsPath(res.Request.URL.Path) {
+		// Keep the token pattern so a token is never printed, even if a
+		// login happens to look like a workloads path.
+		rx = `"value"\s*:|` + tokenRx
+	}
 
 	// We redact any SWA response body
 	if res.Request != nil &&
