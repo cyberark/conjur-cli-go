@@ -43,3 +43,19 @@ func TestAskForPrompt_ContextCancellation_AlreadyCanceled(t *testing.T) {
 	require.NoError(t, err, "pre-canceled context should not surface as an error")
 	assert.Empty(t, result)
 }
+
+func TestValidateNotHost(t *testing.T) {
+	v := validateNotHost()
+	for _, in := range []string{"", "  ", "host/foo", " host/a/b", "host:foo"} {
+		assert.Error(t, v(in), "input %q", in)
+	}
+	for _, in := range []string{"alice", "user/alice", "hostname", "ghost/x"} {
+		assert.NoError(t, v(in), "input %q", in)
+	}
+}
+
+func TestMaybeAskForUserID_PassesThroughProvided(t *testing.T) {
+	got, err := MaybeAskForUserID("host/foo")
+	assert.NoError(t, err)
+	assert.Equal(t, "host/foo", got)
+}

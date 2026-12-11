@@ -68,7 +68,7 @@ func cloudIdentityLogin(client ConjurClient, username, password string, insecure
 	if err != nil {
 		return nil, err
 	}
-	username, err = prompts.MaybeAskForUsername(username)
+	username, err = prompts.MaybeAskForUserID(username)
 	if err != nil {
 		return nil, err
 	}

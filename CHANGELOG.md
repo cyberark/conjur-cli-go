@@ -62,6 +62,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   errors as before: it reads the variable and replaces it with the new value, keeping its
   annotations and MIME type. An empty value, a value that isn't valid UTF-8, and variables outside
   the `data` branch or under `data/dynamic` still use the v1 API, as does Self-Hosted. CNJR-16443
+- The interactive identity prompt of `conjur login` (authn and   LDAP) now
+  rejects host identifiers (`host/<path>`). Passing a host with `--id` is unchanged. CNJR-15380
+- Bump Go to 1.27.5 to pick up fixes for standard library vulnerabilities (GO-2026-7037, 7038, 7039, 7049, 7051, 7052). CNJR-15380
+
 
 ### Fixed
 - Describe output lists an embedded struct's fields as the object's own (no `Authenticator Base:` heading),

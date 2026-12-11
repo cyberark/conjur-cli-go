@@ -152,6 +152,17 @@ func MaybeAskForUsername(username string) (string, error) {
 	return input("Enter your username to log into Idira Secrets Manager:")
 }
 
+// MaybeAskForUserID is like MaybeAskForUsername, but for the SaaS user (Identity)
+// login path, which cannot authenticate hosts: an interactively entered host id
+// ("host/<path>" or "host:<path>") is rejected. A value passed in
+// non-interactively is returned unchanged.
+func MaybeAskForUserID(username string) (string, error) {
+	if len(username) > 0 {
+		return username, nil
+	}
+	return inputWithValidation("Enter your username to log into Idira Secrets Manager:", validateNotHost())
+}
+
 // MaybeAskForPassword optionally presents a prompt to retrieve missing password from the user
 func MaybeAskForPassword(password string) (string, error) {
 	if len(password) > 0 {
@@ -293,12 +304,17 @@ func passwordInput(title string) (string, error) {
 }
 
 func input(title string) (string, error) {
+	return inputWithValidation(title, validateNotEmpty())
+}
+
+// inputWithValidation is input with a custom validator.
+func inputWithValidation(title string, validate func(string) error) (string, error) {
 	var userInput string
 	err := huh.NewForm(huh.NewGroup(
 		huh.NewInput().
 			Title(title).
 			Value(&userInput).
-			Validate(validateNotEmpty()),
+			Validate(validate),
 	)).
 		WithTheme(style.GetTheme()).
 		WithAccessible(useAccessibleForm()).
@@ -348,6 +364,25 @@ func validateNotEmpty() func(s string) error {
 		}
 		return nil
 	}
+}
+
+// validateNotHost rejects empty input and host identifiers.
+func validateNotHost() func(s string) error {
+	notEmpty := validateNotEmpty()
+	return func(s string) error {
+		if err := notEmpty(s); err != nil {
+			return err
+		}
+		if isHostID(s) {
+			return fmt.Errorf("host identities cannot be entered here; enter a user identity")
+		}
+		return nil
+	}
+}
+
+func isHostID(s string) bool {
+	s = strings.TrimSpace(s)
+	return strings.HasPrefix(s, "host/") || strings.HasPrefix(s, "host:")
 }
 
 // Confirm asks a yes/no question, defaulting to "no". Callers must confirm
