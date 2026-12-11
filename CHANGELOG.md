@@ -64,6 +64,7 @@ and this project adheres to [Semantic Versioning](http://semver.org/spec/v2.0.0.
   the `data` branch or under `data/dynamic` still use the v1 API, as does Self-Hosted. CNJR-16443
 - The interactive identity prompt of `conjur login` (authn and   LDAP) now
   rejects host identifiers (`host/<path>`). Passing a host with `--id` is unchanged. CNJR-15380
+- Bump Go to 1.27.5 to pick up fixes for standard library vulnerabilities (GO-2026-7037, 7038, 7039, 7049, 7051, 7052). CNJR-15380
 
 
 ### Fixed
